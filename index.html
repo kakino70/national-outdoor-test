@@ -1,0 +1,1268 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>NATIONAL OUTDOOR — テント・チェア・フィールドギア</title>
+<meta name="description" content="テントやチェアなどアウトドア用品のECショップ試作。商品データ・カート・決済はShopify devストア「NATIONAL OUTDOOR TEST」にStorefront APIで実接続しています（テスト店舗）。" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    color-scheme:light;
+    --bg:#fff; --gray:#f5f5f7; --ink:#1d1d1f; --sub:#6e6e73;
+    --blue:#0071e3; --blue-hover:#0077ed; --link:#0066cc;
+    --line:#d2d2d7; --green:#008009;
+    --font:-apple-system,BlinkMacSystemFont,"SF Pro JP","Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Helvetica Neue",Arial,sans-serif;
+  }
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font-family:var(--font); font-size:17px; line-height:1.47; -webkit-font-smoothing:antialiased; letter-spacing:.01em; }
+  h1,h2,h3,p,ul,figure{ margin:0; padding:0; }
+  ul{ list-style:none; }
+  img{ display:block; max-width:100%; }
+  button{ font:inherit; color:inherit; background:none; border:0; cursor:pointer; }
+  .wrap{ width:min(1024px,100% - 44px); margin-inline:auto; }
+  .wide{ width:min(1200px,100% - 44px); margin-inline:auto; }
+
+  /* 楕円ボタンは全部、地色無し＋罫だけ。明るい地では濃色罫・濃色文字 */
+  .pill{ display:inline-flex; align-items:center; justify-content:center; text-align:center; background:transparent; color:var(--ink); box-shadow:inset 0 0 0 1.5px var(--ink); font-size:17px; padding:11px 24px; border-radius:980px; text-decoration:none; min-height:44px; transition:background .2s; }
+  .pill:hover{ background:rgba(29,29,31,.06); }
+  .pill.small{ font-size:14px; padding:8px 18px; min-height:38px; }
+  .pill:disabled{ opacity:.4; cursor:not-allowed; }
+  .pill.outline{ background:transparent; color:var(--ink); box-shadow:inset 0 0 0 1.5px var(--ink); }
+  .pill.outline:hover{ background:rgba(29,29,31,.06); color:var(--ink); }
+  /* 画像・暗い地の上では白罫・白文字、ホバーで薄く白が乗る */
+  .hero-cta .pill, .product-sec .cta-row .pill, .state-box .pill{ background:transparent; color:#fff; box-shadow:inset 0 0 0 1.5px #fff; }
+  .hero-cta .pill:hover, .product-sec .cta-row .pill:hover, .state-box .pill:hover{ background:rgba(255,255,255,.16); color:#fff; }
+  .more-link{ color:var(--link); font-size:17px; text-decoration:none; padding:8px 4px; text-align:center; }
+  .more-link:hover{ text-decoration:underline; }
+  .more-link::after{ content:" ›"; }
+
+  /* Nav (Apple風: 細く、薄いグレー、小さな文字) */
+  .site-nav{ position:sticky; top:0; z-index:60; background:rgba(251,251,253,.82); backdrop-filter:saturate(180%) blur(20px); -webkit-backdrop-filter:saturate(180%) blur(20px); }
+  .nav-in{ display:flex; align-items:center; gap:34px; height:48px; font-size:12px; }
+  .nav-brand{ font-weight:600; letter-spacing:.06em; font-size:13px; white-space:nowrap; padding:6px 0; }
+  .nav-links{ display:flex; gap:34px; margin-inline:auto; }
+  .nav-links button{ font-size:12px; color:var(--ink); opacity:.85; padding:6px 0; white-space:nowrap; }
+  .nav-links button:hover{ opacity:1; }
+  .nav-cart{ display:inline-flex; align-items:center; gap:6px; font-size:12px; padding:6px 0; white-space:nowrap; }
+  .cart-count{ display:inline-grid; place-items:center; min-width:18px; height:18px; padding:0 4px; border-radius:980px; background:var(--blue); color:#fff; font-size:11px; font-weight:600; }
+  @media (max-width:760px){ .nav-links{ display:none; } .nav-in{ justify-content:space-between; } }
+
+  .ribbon{ background:var(--gray); text-align:center; font-size:12.5px; color:var(--ink); padding:12px 20px; line-height:1.6; }
+  .ribbon b{ font-weight:600; }
+  .live-dot{ display:inline-block; width:7px; height:7px; border-radius:50%; background:#30d158; margin-right:7px; vertical-align:1px; animation:pulse 1.8s ease-in-out infinite; }
+  .live-dot.err{ background:#ff453a; animation:none; }
+  @keyframes pulse{ 0%,100%{opacity:1} 50%{opacity:.35} }
+  @media (prefers-reduced-motion:reduce){ .live-dot{ animation:none; } html{ scroll-behavior:auto; } }
+
+  /* Hero（左右いっぱいのフルブリード画像の中に、文字回りを重ねる） */
+  .hero{ background:#101418; text-align:center; overflow:hidden; margin:0; padding:0; }
+  .hero-fig{ position:relative; display:block; width:100%; margin:0; aspect-ratio:16/9; max-height:880px; min-height:560px; overflow:hidden; }
+  /* スローモーションで風景を見回すような、ゆっくりしたパン＋ズーム（文字・ボタンは固定） */
+  .hero-fig img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 62%;
+    transform:scale(1.14) translate3d(1.8%,.5%,0); will-change:transform;
+    animation:hero-pan 10s ease-in-out infinite alternate; }
+  @keyframes hero-pan{
+    0%{ transform:scale(1.14) translate3d(1.8%,.5%,0); }
+    50%{ transform:scale(1.19) translate3d(0,-.7%,0); }
+    100%{ transform:scale(1.14) translate3d(-1.8%,.5%,0); }
+  }
+  @media (prefers-reduced-motion:reduce){
+    .hero-fig img{ animation:none; transform:none; }
+  }
+  .hero-fig::after{ content:""; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(180deg, rgba(8,15,24,.68) 0%, rgba(8,15,24,.38) 30%, rgba(8,15,24,.08) 52%, rgba(8,15,24,.42) 78%, rgba(8,15,24,.74) 100%); }
+  .hero-copy{ position:relative; z-index:1; height:100%; display:flex; flex-direction:column; align-items:center;
+    padding:clamp(40px,6.5vw,68px) 28px clamp(36px,5vw,56px); color:#fff; text-shadow:0 1px 14px rgba(0,0,0,.45); }
+  .hero .eyebrow{ font-size:19px; font-weight:600; letter-spacing:.14em; color:#fff; }
+  .hero h1{ font-size:clamp(38px,6vw,64px); font-weight:700; line-height:1.12; letter-spacing:-.01em; margin-top:12px; }
+  .hero-bottom{ margin-top:auto; display:flex; flex-direction:column; align-items:center; max-width:100%; }
+  .hero .sub{ font-size:clamp(19px,2.6vw,28px); line-height:1.35; font-weight:400; max-width:22em; }
+  .hero .price-note{ font-size:14px; color:rgba(255,255,255,.88); margin-top:14px; }
+  .hero-cta{ display:flex; width:100%; gap:18px; justify-content:center; align-items:center; flex-wrap:wrap; margin-top:24px; text-shadow:none; text-align:center; }
+  .hero-cta .more-link{ color:#fff; }
+  .hero-cta .more-link:hover{ text-decoration:underline; text-underline-offset:4px; }
+  @media (max-width:640px){
+    .hero-fig{ aspect-ratio:1/1; min-height:520px; max-height:none; }
+    .hero-fig img{ object-position:center; }
+    .hero-fig::after{ background:linear-gradient(180deg, rgba(8,15,24,.72) 0%, rgba(8,15,24,.42) 32%, rgba(8,15,24,.10) 54%, rgba(8,15,24,.48) 79%, rgba(8,15,24,.78) 100%); }
+    .hero-copy{ padding:34px 20px 32px; }
+    .hero .eyebrow{ font-size:14px; letter-spacing:.12em; }
+    .hero h1{ font-size:34px; margin-top:10px; }
+    .hero .sub{ font-size:17px; }
+    .hero .price-note{ font-size:12.5px; margin-top:10px; }
+    .hero-cta{ gap:10px 14px; margin-top:16px; }
+    .hero-cta .pill{ font-size:15px; padding:10px 20px; min-height:42px; }
+    .hero-cta .more-link{ font-size:15px; }
+  }
+
+  /* Product sections (Appleホームの製品セクション風) */
+  /* 画像同士を直接接させるため、見出しの白帯は表示せずアンカーとしてのみ残す */
+  .lineup-head{ height:0; padding:0; margin:0; overflow:hidden; }
+  #productSections{ margin:0; padding:0; }
+  /* 各項目もヒーローと同じく、文字まわりを画像の中に重ねる。項目間の隙間・境目はなし */
+  .product-sec{ display:block; text-align:center; overflow:hidden; margin:0; padding:0; background:#101418; }
+  .product-sec + .product-sec{ margin-top:0; }
+  .product-sec .pfig{ position:relative; display:block; margin:0; height:min(78vh,720px); min-height:600px; overflow:hidden; cursor:pointer; background:#101418; }
+  .product-sec .pfig img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center; }
+  .product-sec .pfig::after{ content:""; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(180deg, rgba(8,15,24,.66) 0%, rgba(8,15,24,.34) 28%, rgba(8,15,24,.06) 50%, rgba(8,15,24,.40) 76%, rgba(8,15,24,.74) 100%); }
+  .product-sec .pcopy{ position:relative; z-index:1; height:100%; display:flex; flex-direction:column; align-items:center; text-align:center;
+    padding:clamp(40px,6vw,64px) 28px clamp(36px,5vw,54px); color:#fff; text-shadow:0 1px 14px rgba(0,0,0,.5); }
+  .product-sec .cat{ font-size:15px; font-weight:600; letter-spacing:.1em; color:#fff; text-transform:uppercase; }
+  .product-sec h3{ font-size:clamp(34px,5vw,56px); font-weight:700; line-height:1.12; margin-top:8px; max-width:100%; overflow-wrap:break-word; }
+  .product-sec .catch{ font-size:clamp(19px,2.6vw,28px); line-height:1.35; margin-top:12px; max-width:24em; }
+  .product-sec .pbottom{ margin-top:auto; display:flex; flex-direction:column; align-items:center; width:100%; }
+  .product-sec .pprice{ font-size:16px; color:#fff; }
+  .product-sec .pprice .stock-ok{ color:#8ff0a4; font-weight:700; }
+  .product-sec .cta-row{ display:flex; width:100%; gap:18px; justify-content:center; align-items:center; flex-wrap:wrap; margin-top:18px; text-align:center; text-shadow:none; }
+  .product-sec .cta-row .more-link{ color:#fff; font-size:15px; }
+  .product-sec .cta-row .more-link:hover{ text-decoration:underline; text-underline-offset:4px; }
+  @media (max-width:640px){
+    .product-sec .pfig{ height:560px; min-height:560px; }
+    .product-sec .pcopy{ padding:34px 20px 32px; }
+    .product-sec .cat{ font-size:13px; }
+    .product-sec h3{ font-size:33px; margin-top:6px; }
+    .product-sec .catch{ font-size:18px; margin-top:9px; }
+    .product-sec .pprice{ font-size:14.5px; }
+    .product-sec .cta-row{ gap:10px 14px; margin-top:15px; }
+  }
+  .state-box{ text-align:center; padding:80px 24px; font-size:17px; color:rgba(255,255,255,.88); background:#101418; line-height:1.8; }
+  .state-box .pill{ display:flex; width:fit-content; margin:20px auto 0; }
+
+  /* Info */
+  .info-sec{ background:var(--gray); margin-top:0; padding:80px 0; }
+  .info-sec h2{ font-size:clamp(28px,4vw,40px); font-weight:700; text-align:center; line-height:1.15; }
+  .info-sec .lead{ text-align:center; color:var(--sub); font-size:17px; margin:14px auto 0; max-width:680px; line-height:1.7; }
+  .info-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:40px; margin-top:52px; }
+  @media (max-width:820px){ .info-grid{ grid-template-columns:1fr; gap:32px; } }
+  .info-grid h3{ font-size:19px; font-weight:600; }
+  .info-grid p{ font-size:14.5px; color:var(--sub); line-height:1.75; margin-top:8px; }
+  .info-grid code{ font-family:ui-monospace,"SF Mono",Menlo,monospace; font-size:.9em; }
+
+  footer{ background:var(--gray); color:var(--sub); font-size:12.5px; line-height:1.8; padding:36px 0 44px; }
+  footer .foot-notes{ border-bottom:1px solid var(--line); padding-bottom:20px; }
+  footer .foot-row{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; padding-top:18px; text-align:center; }
+  footer button{ color:var(--sub); font-size:12.5px; padding:4px 0; text-align:center; }
+  footer button:hover{ text-decoration:underline; }
+
+  /* Views */
+  .view{ display:none; }
+  .view.active{ display:block; animation:fade .35s ease; }
+  @keyframes fade{ from{opacity:0} to{opacity:1} }
+  @media (prefers-reduced-motion:reduce){ .view.active{ animation:none; } }
+
+  /* Detail: main + sticky buy side column */
+  .crumb{ font-size:13px; color:var(--sub); padding:22px 0 0; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .crumb button{ color:var(--link); font-size:13px; padding:6px 2px; }
+  .crumb button:hover{ text-decoration:underline; }
+  .detail-grid{ display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:56px; align-items:start; padding:28px 0 96px; }
+  .detail-main .cat{ font-size:14px; font-weight:600; letter-spacing:.08em; color:#b64400; text-transform:uppercase; }
+  .detail-main h2{ font-size:clamp(32px,4.4vw,48px); font-weight:700; line-height:1.12; margin-top:6px; }
+  .detail-main .catch{ font-size:clamp(19px,2.4vw,25px); line-height:1.35; margin-top:12px; }
+  .detail-main .desc{ font-size:16px; line-height:1.85; color:#333336; margin-top:20px; max-width:62ch; }
+  .media-block{ margin-top:44px; }
+  .media-block h3{ font-size:24px; font-weight:700; }
+  .media-block .cap{ font-size:14px; color:var(--sub); margin-top:8px; line-height:1.7; }
+
+  /* 使い方イメージ動画（本物の動画ファイル。未生成アイテムは静止画アニメーション） */
+  .video-visual{ position:relative; margin-top:18px; border-radius:20px; overflow:hidden; aspect-ratio:16/9; background:#000; }
+  .video-visual img{ width:100%; height:100%; object-fit:cover; animation:kenburns 14s ease-in-out infinite alternate; }
+  .video-visual video{ width:100%; height:100%; object-fit:cover; display:block; }
+  .video-visual.has-video .vprogress i{ animation:none; transform:scaleX(0); }
+  .video-visual.paused img, .video-visual.paused .vprogress i{ animation-play-state:paused; }
+  @keyframes kenburns{ from{ transform:scale(1.02) translate(0,0); } to{ transform:scale(1.16) translate(-1.6%,-2.2%); } }
+  @media (prefers-reduced-motion:reduce){ .video-visual img{ animation:none; } .vprogress i{ animation:none; } }
+  .video-visual .vchip{ position:absolute; top:16px; left:16px; background:rgba(0,0,0,.55); color:#fff; font-size:12px; font-weight:600; letter-spacing:.06em; padding:6px 13px; border-radius:980px; backdrop-filter:blur(6px); }
+  .video-visual .vcaption{ position:absolute; left:0; right:0; bottom:0; padding:44px 22px 34px; color:#fff; font-size:clamp(16px,2.2vw,21px); font-weight:600; line-height:1.45; background:linear-gradient(transparent,rgba(0,0,0,.72)); text-shadow:0 1px 8px rgba(0,0,0,.4); transition:opacity .35s; }
+  .video-visual .vcaption .vstep{ display:block; font-size:12px; font-weight:600; letter-spacing:.14em; opacity:.85; margin-bottom:5px; }
+  .video-visual .vplay{ position:absolute; right:16px; bottom:16px; width:44px; height:44px; border-radius:50%; background:rgba(0,0,0,.55); color:#fff; font-size:15px; display:grid; place-items:center; backdrop-filter:blur(6px); }
+  .vprogress{ position:absolute; left:0; right:0; bottom:0; height:4px; background:rgba(255,255,255,.28); }
+  .vprogress i{ display:block; height:100%; width:100%; background:#fff; transform-origin:left; animation:vprog 12s linear infinite; }
+  @keyframes vprog{ from{ transform:scaleX(0); } to{ transform:scaleX(1); } }
+
+  .person-fig{ margin-top:18px; border-radius:20px; overflow:hidden; }
+  .person-fig img{ width:100%; aspect-ratio:16/10; object-fit:cover; }
+  .steps-list{ margin-top:18px; display:grid; grid-template-columns:repeat(3,1fr); gap:28px; }
+  @media (max-width:760px){ .steps-list{ grid-template-columns:1fr; gap:20px; } }
+  .steps-list .no{ font-size:13px; font-weight:700; letter-spacing:.1em; color:var(--sub); }
+  .steps-list h4{ font-size:17px; font-weight:600; margin:6px 0 0; }
+  .steps-list p{ font-size:14.5px; color:var(--sub); line-height:1.75; margin-top:6px; }
+  .spec-list{ margin-top:18px; }
+  .spec-list li{ display:flex; justify-content:space-between; gap:24px; padding:13px 2px; border-bottom:1px solid #e8e8ed; font-size:14.5px; }
+  .spec-list li b{ font-weight:600; white-space:nowrap; }
+  .spec-list li span{ text-align:right; color:#333336; }
+
+  /* 読み物記事（MADURO風エディトリアル） */
+  .article{ margin-top:72px; border-top:1px solid var(--line); padding-top:52px; }
+  .article .a-kicker{ font-size:12px; font-weight:600; letter-spacing:.24em; color:#b64400; }
+  .article .a-title{ font-family:var(--font); font-size:clamp(25px,3.4vw,33px); font-weight:700; line-height:1.55; letter-spacing:.02em; margin-top:16px; }
+  .article .a-lead{ font-size:17px; line-height:2.05; letter-spacing:.03em; color:#2c2c2e; margin-top:26px; }
+  .article h4{ font-family:var(--font); font-size:21px; font-weight:700; line-height:1.6; letter-spacing:.02em; margin-top:48px; }
+  .article p.a-body{ font-size:16px; line-height:2.05; letter-spacing:.03em; color:#2c2c2e; margin-top:1.15em; }
+  .article figure{ margin:34px 0 6px; }
+  .article figure img{ width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:18px; }
+  .article figcaption{ font-size:12.5px; color:var(--sub); line-height:1.8; margin-top:11px; }
+  .article .a-end{ text-align:center; font-size:12px; letter-spacing:.24em; color:var(--sub); margin-top:52px; }
+  .home-back{ text-align:center; margin-top:52px; }
+  .home-back .pill{ min-width:min(280px,100%); }
+
+  /* Buy side column */
+  .buy-col{ position:sticky; top:72px; background:var(--gray); border-radius:20px; padding:28px 26px 26px; }
+  .buy-col .bname{ font-size:21px; font-weight:700; line-height:1.35; }
+  .buy-col .bprice{ font-size:26px; font-weight:600; margin-top:10px; }
+  .buy-col .bprice small{ font-size:13px; color:var(--sub); font-weight:400; }
+  .buy-col .bstock{ font-size:14px; margin-top:8px; }
+  .buy-col .bstock.ok{ color:var(--green); font-weight:600; }
+  .buy-col .bstock.out{ color:var(--sub); }
+  .buy-col .opt-label{ font-size:13px; font-weight:600; margin-top:24px; }
+  .variant-row{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .variant-row button{ padding:9px 16px; border:1px solid var(--line); border-radius:980px; font-size:14px; background:transparent; min-height:40px; }
+  .variant-row button.sel{ border-color:var(--blue); box-shadow:inset 0 0 0 1px var(--blue); }
+  .variant-row button:disabled{ opacity:.35; text-decoration:line-through; }
+  .qty-row{ display:inline-flex; align-items:center; margin-top:10px; background:transparent; border:1px solid var(--line); border-radius:980px; overflow:hidden; }
+  .qty-row button{ width:46px; height:44px; font-size:18px; color:var(--link); }
+  .qty-row output{ min-width:40px; text-align:center; font-size:16px; font-weight:600; }
+  .buy-col .pill{ width:100%; margin-top:14px; }
+  .buy-col .pill:first-of-type{ margin-top:26px; }
+  .buy-col .bnote{ font-size:12.5px; color:var(--sub); line-height:1.75; margin-top:18px; }
+  .buy-col .bnote b{ color:var(--ink); font-weight:600; }
+
+  /* Mobile bottom buy bar */
+  .buy-bar{ display:none; }
+  @media (max-width:900px){
+    .detail-grid{ grid-template-columns:1fr; gap:36px; padding-bottom:130px; }
+    .buy-col{ position:static; order:2; }
+    .buy-bar{ display:flex; position:fixed; left:0; right:0; bottom:0; z-index:55; align-items:center; gap:16px;
+      background:rgba(251,251,253,.9); backdrop-filter:saturate(180%) blur(20px); -webkit-backdrop-filter:saturate(180%) blur(20px);
+      border-top:1px solid #e8e8ed; padding:12px 20px calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); }
+    .buy-bar .bb-info{ min-width:0; }
+    .buy-bar .bb-name{ font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .buy-bar .bb-price{ font-size:17px; font-weight:700; }
+    .buy-bar .bb-price small{ font-size:11px; color:var(--sub); font-weight:400; }
+    .buy-bar .pill{ margin-left:auto; flex:none; }
+  }
+
+  /* Cart drawer */
+  .scrim{ position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:70; opacity:0; pointer-events:none; transition:opacity .3s; }
+  .scrim.open{ opacity:1; pointer-events:auto; }
+  .drawer{ position:fixed; top:0; right:0; bottom:0; width:min(420px,94vw); background:#fff; z-index:80; transform:translateX(102%); transition:transform .38s cubic-bezier(.3,.7,.2,1), visibility 0s .38s; display:flex; flex-direction:column; visibility:hidden; }
+  .drawer.open{ transform:none; visibility:visible; transition:transform .38s cubic-bezier(.3,.7,.2,1); }
+  @media (prefers-reduced-motion:reduce){ .drawer,.scrim{ transition:none; } }
+  .drawer-head{ display:flex; align-items:center; justify-content:space-between; padding:22px 26px 6px; }
+  .drawer-head h3{ font-size:24px; font-weight:700; }
+  .drawer-close{ width:36px; height:36px; border-radius:50%; background:var(--gray); color:var(--sub); font-size:16px; }
+  .drawer-items{ flex:1; overflow-y:auto; padding:18px 26px; display:flex; flex-direction:column; gap:24px; }
+  .citem{ display:grid; grid-template-columns:84px 1fr; gap:16px; }
+  .citem img{ width:84px; height:84px; object-fit:cover; border-radius:12px; background:var(--gray); }
+  .citem .nm{ font-size:15px; font-weight:600; line-height:1.45; }
+  .citem .vr{ font-size:13px; color:var(--sub); margin-top:3px; }
+  .citem .row2{ display:flex; align-items:center; justify-content:space-between; margin-top:10px; }
+  .mini-qty{ display:flex; align-items:center; border:1px solid var(--line); border-radius:980px; }
+  .mini-qty button{ width:34px; height:34px; font-size:15px; color:var(--link); }
+  .mini-qty output{ min-width:26px; text-align:center; font-size:14px; font-weight:600; }
+  .citem .pr{ font-size:16px; font-weight:600; }
+  .citem .rm{ font-size:13px; color:var(--link); padding:6px 2px; }
+  .citem .rm:hover{ text-decoration:underline; }
+  .drawer-empty{ text-align:center; padding:56px 10px; color:var(--sub); font-size:15px; line-height:1.9; }
+  .drawer-foot{ padding:20px 26px calc(24px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); border-top:1px solid #e8e8ed; }
+  .drawer-foot .total{ display:flex; justify-content:space-between; align-items:baseline; font-size:15px; }
+  .drawer-foot .total b{ font-size:24px; font-weight:700; }
+  .drawer-foot .tax{ font-size:12.5px; color:var(--sub); text-align:right; margin-top:2px; }
+  .drawer-foot .pill{ width:100%; margin-top:16px; }
+  .drawer-foot .keep{ width:100%; margin-top:8px; color:var(--link); font-size:15px; padding:10px; text-align:center; }
+  .drawer-foot .keep:hover{ text-decoration:underline; }
+
+  .redirect{ position:fixed; inset:0; z-index:90; background:#fff; display:none; flex-direction:column; align-items:center; justify-content:center; gap:18px; text-align:center; padding:24px; }
+  .redirect.show{ display:flex; }
+  .spinner{ width:36px; height:36px; border-radius:50%; border:3px solid #e8e8ed; border-top-color:var(--sub); animation:spin .9s linear infinite; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  @media (prefers-reduced-motion:reduce){ .spinner{ animation:none; } }
+  .redirect h3{ font-size:24px; font-weight:700; }
+  .redirect p{ font-size:14.5px; color:var(--sub); line-height:1.8; max-width:52ch; }
+  .redirect .urlbar{ font-family:ui-monospace,"SF Mono",Menlo,monospace; font-size:12px; color:var(--sub); background:var(--gray); border-radius:980px; padding:9px 20px; max-width:92vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+  .toast{ position:fixed; left:50%; bottom:calc(28px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); transform:translate(-50%,90px); background:rgba(29,29,31,.92); color:#fff; font-size:14px; font-weight:600; padding:13px 24px; border-radius:980px; z-index:100; transition:transform .35s; max-width:92vw; text-align:center; }
+  .toast.show{ transform:translate(-50%,0); }
+</style>
+</head>
+<body>
+
+<nav class="site-nav" aria-label="メインナビゲーション">
+  <div class="wide nav-in">
+    <button class="nav-brand" id="brandHome" type="button">NATIONAL OUTDOOR</button>
+    <div class="nav-links">
+      <button type="button" data-cat="tent">テント</button>
+      <button type="button" data-cat="tarp">タープ</button>
+      <button type="button" data-cat="chair">チェア</button>
+      <button type="button" data-cat="table">テーブル</button>
+      <button type="button" data-cat="lantern">ランタン</button>
+      <button type="button" data-cat="cooler">クーラー</button>
+      <button type="button" data-cat="info">Shopify連携</button>
+    </div>
+    <button class="nav-cart" id="cartOpen" type="button" aria-label="カートを開く">バッグ <span class="cart-count" id="cartCount">0</span></button>
+  </div>
+</nav>
+
+<div class="ribbon" id="liveStatus" role="status"><span class="live-dot"></span><b>devストアに接続中…</b>　national-outdoor-test.myshopify.com（Storefront API 2026-01）</div>
+
+<!-- ================= TOP VIEW ================= -->
+<div class="view active" id="viewShop">
+  <header class="hero">
+    <figure class="hero-fig">
+      <img src="assets/hero.jpg" alt="湖畔の夕景に張られたテントと、並んだ2脚のキャンプチェア" />
+      <div class="hero-copy">
+        <div class="hero-title">
+          <p class="eyebrow">NATIONAL OUTDOOR</p>
+          <h1>外で過ごす時間を、<br />もっと心地よく。</h1>
+        </div>
+        <div class="hero-bottom">
+          <p class="sub">テントからランタンまで。<br />フィールドギアの新しいラインナップです。</p>
+          <p class="price-note" id="heroCount">全9アイテム — 2026年12月23日取得時点の商品情報です</p>
+          <div class="hero-cta">
+            <button class="pill" type="button" id="ctaShop">ラインナップを見る</button>
+            <button class="more-link" type="button" id="ctaInfo">Shopify連携について</button>
+          </div>
+        </div>
+      </div>
+    </figure>
+  </header>
+
+  <div class="wrap lineup-head" id="lineupHead">
+    <h2>ラインナップ</h2>
+    <p>商品名・価格・在庫は、Shopify devストアの実データです。</p>
+  </div>
+  <div id="productSections"></div>
+
+  <section class="info-sec" id="infoSection">
+    <div class="wrap">
+      <h2>このページの仕組み</h2>
+      <p class="lead">見た目はオリジナル、裏側はShopify。商品取得からカート、チェックアウトまで、devストア「NATIONAL OUTDOOR TEST」に実接続しています。</p>
+      <div class="info-grid">
+        <div>
+          <h3>商品はStorefront APIから</h3>
+          <p>商品名・価格・在庫可否は <code>products(query: "tag:national-outdoor-test")</code> で取得した実データです。管理画面で価格を変えれば、再読み込みでここに反映されます。商品写真はdevストア未登録のため、イメージ画像を表示しています。</p>
+        </div>
+        <div>
+          <h3>カートはCart APIで</h3>
+          <p>「カートに入れる」で <code>cartCreate / cartLinesAdd</code>、数量変更は <code>cartLinesUpdate</code> を実際に呼びます。小計はAPIが返す金額をそのまま表示します。</p>
+        </div>
+        <div>
+          <h3>決済はShopifyチェックアウトへ</h3>
+          <p>「購入手続きへ」で、devストアが発行した <code>checkoutUrl</code> へ遷移します。テスト店舗のため実際の決済・発送は行われません。PayPayやコンビニ払いは、外部決済サービスの追加が前提になります。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ================= DETAIL VIEW ================= -->
+<div class="view" id="viewDetail">
+  <div class="wide">
+    <div class="crumb">
+      <button type="button" id="crumbBack">ラインナップ</button><span>›</span><span id="crumbName"></span>
+    </div>
+    <div class="detail-grid">
+      <div class="detail-main" id="detailMain"></div>
+      <aside class="buy-col" id="buyCol" aria-label="購入"></aside>
+    </div>
+  </div>
+  <div class="buy-bar" id="buyBar"></div>
+</div>
+
+<!-- ================= CART DRAWER ================= -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="カート" aria-hidden="true" inert>
+  <div class="drawer-head">
+    <h3>バッグ</h3>
+    <button class="drawer-close" id="cartClose" type="button" aria-label="カートを閉じる">✕</button>
+  </div>
+  <div class="drawer-items" id="drawerItems"></div>
+  <div class="drawer-foot" id="drawerFoot"></div>
+</aside>
+
+<div class="redirect" id="redirect">
+  <div class="spinner" aria-hidden="true"></div>
+  <h3>Shopifyチェックアウトへ移動しています</h3>
+  <div class="urlbar" id="redirectUrl">checkoutUrl を取得中…</div>
+  <p>カートの内容を引き継いで、devストアの実チェックアウトへ移動しています。<br />テスト店舗のため、実際の決済は行われません。</p>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<footer>
+  <div class="wide">
+    <div class="foot-notes">
+      <p>本ページは試作（モック）です。Shopify devストア「NATIONAL OUTDOOR TEST」（national-outdoor-test.myshopify.com）にStorefront APIで実接続しており、商品名・価格・在庫可否・カート・チェックアウトはdevストア側の実データ／実画面です。テスト店舗のため実際の決済・発送は行われません。</p>
+      <p>商品写真はdevストアに未登録のため、使い方イメージ動画・人物入りイメージ画像を含む写真はすべてイメージです。在庫数はAPI権限の都合で取得できないため、在庫あり／なしの表示です。配送・送料・税はdevストア側の設定がチェックアウトに反映されます。</p>
+    </div>
+    <div class="foot-row">
+      <span>Copyright © NATIONAL OUTDOOR — Shopify devストア接続の試作</span>
+      <span>
+        <button type="button" id="footShop">ラインナップ</button>　｜　
+        <button type="button" id="footInfo">Shopify連携について</button>
+      </span>
+    </div>
+  </div>
+</footer>
+
+<script>
+"use strict";
+/* ===== Shopify devストア実接続（Storefront API 2026-01） =====
+   公開用トークンはブラウザ埋め込み前提のもの。秘密用トークンは使わない。 */
+var SHOP_DOMAIN = "national-outdoor-test.myshopify.com";
+var STOREFRONT_TOKEN = "d9774d517de04544fab103ef9925b319";
+var API_URL = "https://" + SHOP_DOMAIN + "/api/2026-01/graphql.json";
+
+/* devストアに写真が無い間のイメージ画像（handle対応）。
+   person: 人物入りイメージ画像 / product: 商品イメージ。写真登録後はAPI画像を優先。 */
+var IMAGES = {
+  "dome-tent-2p":    { person: "assets/person-dome-tent-2p.jpg",    product: "assets/product-dome-tent-2p.jpg" },
+  "one-pole-tent":   { person: "assets/person-one-pole-tent.jpg",   product: "assets/product-one-pole-tent.jpg" },
+  "tunnel-tent":     { person: "assets/person-tunnel-tent.jpg",     product: "assets/product-tunnel-tent.jpg" },
+  "hexa-tarp":       { person: "assets/person-hexa-tarp.jpg",       product: "assets/product-hexa-tarp.jpg" },
+  "low-chair":       { person: "assets/person-low-chair.jpg",       product: "assets/product-low-chair.jpg" },
+  "reclining-chair": { person: "assets/person-reclining-chair.jpg", product: "assets/product-reclining-chair.jpg" },
+  "roll-table":      { person: "assets/person-roll-table.jpg",      product: "assets/product-roll-table.jpg" },
+  "led-lantern":     { person: "assets/person-led-lantern.jpg",     product: "assets/product-led-lantern.jpg" },
+  "cooler-box-25l":  { person: "assets/person-cooler-box-25l.jpg",  product: "assets/product-cooler-box-25l.jpg" }
+};
+
+/* 使い方イメージ動画（15秒・1280x720・無音）。詳細ページを開いたときだけ読み込む。
+   ヘキサタープとLEDランタンは未生成のため、静止画アニメーションで表示する。 */
+var VIDEOS = {
+  "dome-tent-2p":    "assets/video-dome-tent-2p.mp4",
+  "one-pole-tent":   "assets/video-one-pole-tent.mp4",
+  "tunnel-tent":     "assets/video-tunnel-tent.mp4",
+  "low-chair":       "assets/video-low-chair.mp4",
+  "reclining-chair": "assets/video-reclining-chair.mp4",
+  "roll-table":      "assets/video-roll-table.mp4",
+  "cooler-box-25l":  "assets/video-cooler-box-25l.mp4"
+};
+
+/* STORY記事の画像（handle × scene/detail/texture）。
+   HTML書き出し時に取り込まれるよう、全27点のパスを文字列リテラルで明示する。 */
+var ARTICLE_IMAGES = {
+  "dome-tent-2p": {
+    scene: "assets/article-dome-tent-2p-scene.jpg",
+    detail: "assets/article-dome-tent-2p-detail.jpg",
+    texture: "assets/article-dome-tent-2p-texture.jpg"
+  },
+  "one-pole-tent": {
+    scene: "assets/article-one-pole-tent-scene.jpg",
+    detail: "assets/article-one-pole-tent-detail.jpg",
+    texture: "assets/article-one-pole-tent-texture.jpg"
+  },
+  "tunnel-tent": {
+    scene: "assets/article-tunnel-tent-scene.jpg",
+    detail: "assets/article-tunnel-tent-detail.jpg",
+    texture: "assets/article-tunnel-tent-texture.jpg"
+  },
+  "hexa-tarp": {
+    scene: "assets/article-hexa-tarp-scene.jpg",
+    detail: "assets/article-hexa-tarp-detail.jpg",
+    texture: "assets/article-hexa-tarp-texture.jpg"
+  },
+  "low-chair": {
+    scene: "assets/article-low-chair-scene.jpg",
+    detail: "assets/article-low-chair-detail.jpg",
+    texture: "assets/article-low-chair-texture.jpg"
+  },
+  "reclining-chair": {
+    scene: "assets/article-reclining-chair-scene.jpg",
+    detail: "assets/article-reclining-chair-detail.jpg",
+    texture: "assets/article-reclining-chair-texture.jpg"
+  },
+  "roll-table": {
+    scene: "assets/article-roll-table-scene.jpg",
+    detail: "assets/article-roll-table-detail.jpg",
+    texture: "assets/article-roll-table-texture.jpg"
+  },
+  "led-lantern": {
+    scene: "assets/article-led-lantern-scene.jpg",
+    detail: "assets/article-led-lantern-detail.jpg",
+    texture: "assets/article-led-lantern-texture.jpg"
+  },
+  "cooler-box-25l": {
+    scene: "assets/article-cooler-box-25l-scene.jpg",
+    detail: "assets/article-cooler-box-25l-detail.jpg",
+    texture: "assets/article-cooler-box-25l-texture.jpg"
+  }
+};
+
+/* 各アイテムのコピーと使い方ステップ（試作用のイメージ文案） */
+var COPY = {
+  "dome-tent-2p": {
+    catch: "ふたりの朝が、ここから始まる。",
+    desc: "湖畔でも、森の中でも。ドームテント 2人用は、設営のしやすさとくつろげる室内空間を両立した、週末キャンプの定番です。入口を開ければ、景色がそのままリビングになります。",
+    personAlt: "湖畔に張ったドームテントの入口に座り、マグカップを持つふたり",
+    steps: [
+      ["広げて、ポールを差す", "本体を広げ、2本のポールをスリーブに通して立ち上げます。"],
+      ["ペグで固定する", "四隅をペグダウンし、張り綱で形を整えます。"],
+      ["入口を開けてくつろぐ", "前室に荷物を置き、景色を眺めながら朝のコーヒーを。"]
+    ]
+  },
+  "one-pole-tent": {
+    catch: "一本のポールで、森に住む。",
+    desc: "中央の一本で立ち上がるワンポールテント。設営はシンプルに、室内は高く広く。ソロキャンプの拠点としても、ふたりのシェルターとしても使えます。",
+    personAlt: "森の中でワンポールテントを設営するキャンパー",
+    steps: [
+      ["ペグで円を描く", "裾のペグを打ち、幕の形を決めます。"],
+      ["センターポールを立てる", "中央にポールを差し込めば、一気に立ち上がります。"],
+      ["張り綱で整える", "テンションを調整して、風に強い形に仕上げます。"]
+    ]
+  },
+  "tunnel-tent": {
+    catch: "立って歩ける、もうひとつの家。",
+    desc: "リビングと寝室を備えたトンネルテント。家族みんなで立って過ごせる高さと広さで、雨の日でもキャンプは続きます。",
+    personAlt: "トンネルテントのリビングでくつろぐ家族",
+    steps: [
+      ["アーチを組み立てる", "ポールを差してアーチを作り、順に立ち上げます。"],
+      ["ペグと張り綱で固定", "前後左右を固定し、幕全体に張りを持たせます。"],
+      ["リビングをセッティング", "テーブルとチェアを置けば、家族の居場所の完成です。"]
+    ]
+  },
+  "hexa-tarp": {
+    catch: "日陰を、好きな場所に。",
+    desc: "六角形のヘキサタープは、張り方次第で日陰にも風よけにも。サイトの中心に大きな屋根を作れば、過ごし方の自由度が一気に広がります。",
+    personAlt: "ヘキサタープの下でチェアに座ってくつろぐふたり",
+    steps: [
+      ["ポールを2本立てる", "メインポールを立て、幕の頂点を決めます。"],
+      ["張り綱をペグダウン", "六方向に引いて、美しい稜線を作ります。"],
+      ["高さを調整する", "日差しや風向きに合わせて、角度を変えて楽しめます。"]
+    ]
+  },
+  "low-chair": {
+    catch: "地面に近いほど、焚き火は近い。",
+    desc: "座面の低いローチェアは、焚き火を囲む時間のための一脚。足を伸ばして、炎と夕景を眺める。キャンプのいちばん贅沢な姿勢です。",
+    personAlt: "焚き火のそばでローチェアに深く座る人",
+    steps: [
+      ["フレームを開く", "折りたたまれたフレームを広げ、シートを張ります。"],
+      ["焚き火のそばに置く", "炎から適度な距離に、風向きを見て配置します。"],
+      ["深く腰かける", "背にもたれて足を伸ばせば、あとは眺めるだけです。"]
+    ]
+  },
+  "reclining-chair": {
+    catch: "角度を変えれば、時間が変わる。",
+    desc: "背もたれの角度を調整できるリクライニングチェア。食事の姿勢から、読書、うたた寝まで。湖畔の午後を、自分の角度で過ごせます。",
+    personAlt: "湖畔でリクライニングチェアに座って本を読む女性",
+    steps: [
+      ["脚を広げて置く", "フレームを展開し、平らな場所に設置します。"],
+      ["背もたれを調整", "レバーで角度を変え、好みの姿勢に合わせます。"],
+      ["本を開いてくつろぐ", "ヘッドレストに頭を預けて、ゆったりと。"]
+    ]
+  },
+  "roll-table": {
+    catch: "巻いて運んで、広げて囲む。",
+    desc: "天板をロールして収納できるロールテーブル。朝食の支度も、コーヒーの時間も、この一台がキャンプの食卓になります。",
+    personAlt: "ロールテーブルの上で朝食とコーヒーを用意するふたり",
+    steps: [
+      ["脚を組み立てる", "フレームを広げて脚を固定します。"],
+      ["天板を広げる", "ロールした天板を広げ、フレームに載せます。"],
+      ["食卓をセッティング", "マグとプレートを並べれば、朝食の時間です。"]
+    ]
+  },
+  "led-lantern": {
+    catch: "夜のテントに、やわらかな灯りを。",
+    desc: "LEDランタンは、火を使わずに温かみのある光を届けます。テントの中でも、テーブルの上でも。夜の過ごし方が、少し豊かになります。",
+    personAlt: "夕暮れのテントの中でLEDランタンを持つ女性",
+    steps: [
+      ["スイッチを入れる", "ダイヤルを回して、明るさを調整します。"],
+      ["吊るすか、置くか", "テント内に吊るせば全体を、置けば手元を照らします。"],
+      ["夜を楽しむ", "やわらかな光の中で、読書や語らいの時間を。"]
+    ]
+  },
+  "cooler-box-25l": {
+    catch: "冷えた一杯が、待っている。",
+    desc: "25Lのクーラーボックスは、ふたり分の食材とドリンクをしっかり保冷。開けるたびに、キャンプの楽しみがひとつ増えます。",
+    personAlt: "クーラーボックスから冷えたドリンクを取り出す男性",
+    steps: [
+      ["氷と食材を入れる", "底に氷を敷き、食材とドリンクを詰めます。"],
+      ["日陰に置く", "直射日光を避けて置くと、保冷が長持ちします。"],
+      ["開けて、取り出す", "冷えた一杯を取り出して、乾杯の時間です。"]
+    ]
+  }
+};
+
+/* 各アイテムの読み物記事（リード＋見出し3本、本文約1000文字）。
+   価格・在庫など変動する情報は入れない。画像は ARTICLE_IMAGES（handle × scene/detail/texture） */
+var ARTICLES = {
+  "dome-tent-2p": {
+    title: "朝、ファスナーを開ける。その一瞬のために張るテント。",
+    lead: "キャンプの朝は、目覚ましではなく光と鳥の声で始まります。寝袋の中で半身を起こし、入口のファスナーをそっと下ろす。湖面に朝日が差し、昨夜とは違う景色が目の前に広がる。ドームテント 2人用の魅力は、この何気ない一瞬に凝縮されています。設営のしやすさも、ふたりで過ごす距離感も、すべては心地よい朝を迎えるための仕掛けなのです。",
+    sections: [
+      ["設営は、到着後の最初の一仕事を短くする", [
+        "ドームテントの骨格は、交差するポールが作る自立式の形です。幕を広げてポールを通し、立ち上げれば、ペグを打つ前からおおよその姿が見えてきます。手順が目で追えることは、キャンプに慣れていない同行者がいる場面でも大きな安心材料です。設営が早く終われば、その分だけ夕方の時間を長く楽しめます。",
+        "張る場所を決めるときは、入口の向きにこだわってみてください。朝日が差す方角、湖や山並みが見える方角へ入口を向けるだけで、翌朝の景色が変わります。地面は平らで水はけのよい場所を選び、寝る向きに頭が下がらないよう傾斜も確認を。最後に張り綱を整えれば、風の夜でも幕は静かに踏ん張ってくれます。"
+      ], "scene", "朝、入口を開けると湖がそのまま景色になる。寝袋から半身を起こして眺める時間が、ドームテントの醍醐味だ。"],
+      ["ふたり分の「ちょうどいい」距離感", [
+        "2人用というサイズは、狭すぎず広すぎない絶妙なバランスです。ふたり分の寝具を並べても、足元や前室に荷物の置き場が残ります。雨に降られた夜は、入口を閉めてランタンの灯りで読書をしたり、翌日の行程を話し合ったり。広い幕にはない、包まれるような安心感がここにあります。ひとりで使えば、着替えや荷物整理にも余裕が生まれます。",
+        "日中はメッシュ越しに風を通し、虫を避けながら昼寝をするのも贅沢な使い方です。夜は入口を開けて星空を眺め、冷えてきたら閉めて眠る。開け閉めのしやすい入口まわりは、夜中の出入りや朝の換気まで含めて、滞在の快適さを左右する要です。"
+      ], "detail", "入口まわりのファスナーとメッシュ。開閉のしやすさが、夜中の出入りや朝の換気を左右する。"],
+      ["撤収まで含めて、週末の相棒", [
+        "良いテントは、撤収の朝にも手間をかけさせません。朝露で湿った幕は、朝食のあいだ日向に広げて乾かしておく。帰宅したら陰干しして、完全に乾いてから収納する。このひと手間が、カビや生地の劣化を防ぎ、次の出発を軽くします。道具を長く使う作法は、大人のキャンプのたしなみです。",
+        "大げさな冒険でなくていいのです。金曜の夜に車へ積み、土曜の朝に湖畔で張る。夕景を眺め、星の下で眠り、朝の光で目覚める。ドームテント 2人用は、そんな週末のリズムを無理なく続けるための、頼れる相棒になってくれるはずです。"
+      ], "texture", "朝露をまとった幕。撤収前に日向で乾かすひと手間が、次の出発を軽くする。"]
+    ]
+  },
+  "one-pole-tent": {
+    title: "一本のポールが、森の中に「住まい」をつくる。",
+    lead: "円錐形のシルエットは、キャンプ場でもひときわ目を引きます。ワンポールテントは、中央の一本で幕全体を支える、原点にして完成形のような構造です。設営の手順は驚くほどシンプルで、室内は天井が高く、立って着替えることもできる。ソロキャンプの拠点としても、ふたりで過ごすシェルターとしても使える、懐の深い一張りです。",
+    sections: [
+      ["ペグで円を描き、ポールを立てる", [
+        "設営は、幕の裾に沿ってペグを打つことから始まります。円を描くように固定したら、入口からセンターポールを差し込み、幕を持ち上げる。一瞬で住まいの形が立ち上がる感覚は、他のテントでは味わえない爽快さです。あとは張り綱のテンションを整え、幕全体に張りを持たせれば完成します。",
+        "コツは、ペグの位置を最初に正確に決めることです。円が歪むと幕にシワが寄り、風を受けたときにばたつきます。入口の向きは風下を基本に、景色や朝日の方角も意識して。設営に慣れてくれば、到着からコーヒーを淹れるまでの時間が、目に見えて短くなっていくはずです。"
+      ], "scene", "張り綱のテンションを整えるひととき。円の正確さが、幕の美しさと風への強さを決める。"],
+      ["高さのある室内は、過ごし方を変える", [
+        "ワンポールテントの真価は、室内の高さにあります。中央部では立って着替えができ、荷物の整理も腰をかがめずに済みます。雨の日には、幕の中で椅子に座って本を読んだり、静かに酒を楽しんだり。寝るためだけの場所ではなく、過ごすための場所として使えるのが、この形の強みです。",
+        "センターポールを中心に、寝具、荷物、くつろぎのスペースを放射状に配置すると、動線が驚くほど整理されます。ランタンをポールに吊るせば、光が室内全体に回ります。頂部のベンチレーションは、湿気や結露を逃がすための要。季節や天候に合わせて開閉を調整するのも、使いこなしの楽しみです。"
+      ], "detail", "頂部のベンチレーションと張り綱。空気の流れを整えることが、結露の少ない夜につながる。"],
+      ["夕景に溶けるシルエットを眺める", [
+        "日が傾く頃、少し離れた場所から自分のテントを眺めてみてください。夕空を背景にした円錐のシルエットは、それだけで絵になります。道具は使うものですが、眺めて満足できることも、大人の持ち物には大切な要素です。サイト全体の雰囲気が引き締まり、キャンプの時間が一段と豊かに感じられます。",
+        "撤収は設営の逆順で、ポールを抜けば幕は一枚の布に戻ります。畳む前に砂や落ち葉を払い、湿っていれば帰宅後に干す。シンプルな構造は、手入れもシンプルです。森の中で暮らすように過ごす週末。その中心に、この一張りを置いてみてはいかがでしょうか。"
+      ], "texture", "夕空に浮かぶ円錐のシルエット。眺める満足感も、道具選びの大切な基準だ。"]
+    ]
+  },
+  "tunnel-tent": {
+    title: "立って歩ける幕は、キャンプを「暮らし」に変える。",
+    lead: "家族で、あるいは気の合う仲間と。人数が増えるほど、テントに求められるのは寝る場所から「過ごす場所」へと変わっていきます。トンネルテントは、リビングと寝室を備えた広い室内で、その要求に応える一張りです。立って歩ける高さ、テーブルを囲める広さ。雨の日でも予定どおりに楽しめる安心感が、ここにあります。",
+    sections: [
+      ["アーチを連ねて、大きな空間をつくる", [
+        "トンネルテントの骨格は、複数のアーチポールが連なる構造です。ポールをスリーブに通して一本ずつ立ち上げ、前後左右をペグと張り綱で固定していく。大きな幕ほど、張り綱のテンションを均等にかけることが美しい形への近道です。設営はふたりで分担すると、驚くほどスムーズに進みます。",
+        "サイト選びでは、幕の大きさに加えて、入口前のスペースも計算に入れましょう。タープと連結すれば、屋外と室内がひと続きの暮らしになります。風向きに対しては、側面で風を受け止めすぎないよう、張る向きを吟味することも大切です。大きな幕は、設営の段取りそのものが楽しみのひとつになります。"
+      ], "scene", "リビングにテーブルと椅子を置けば、家族の居場所が完成する。雨の日でも過ごし方は変わらない。"],
+      ["リビングがあると、夜が長くなる", [
+        "トンネルテントの醍醐味は、夕食後の時間にあります。リビングにテーブルを置き、ランタンの灯りで食事を囲む。子どもは寝室で先に眠り、大人はもう一杯を楽しむ。寝る場所と過ごす場所が分かれていることで、それぞれの時間が尊重されます。家族キャンプの満足度は、この余白で決まると言っても過言ではありません。",
+        "荷物も室内に収まるため、夜露や急な雨から道具を守れます。着替えも立ったままでき、朝の支度が格段に楽になります。曲線を描くポールと幕の張りは、風をいなす合理的な形。見た目の美しさと機能が一致していることも、長く愛用できる理由のひとつです。"
+      ], "detail", "アーチを描くポールとスリーブ。曲線の張りが、風をいなす強さと美しさを両立させる。"],
+      ["灯りの漏れる幕は、帰る場所の印", [
+        "夜、トイレや散歩から戻ってくる道すがら、自分のテントから漏れる灯りを見つけると、ほっとするものです。幕越しの柔らかな光は、キャンプ場の夜景の中でも特別な存在です。その灯りの下で、今日の出来事を語り合い、明日の計画を立てる。大きな幕は、思い出の器としても大きいのです。",
+        "撤収時は、幕が大きい分だけ乾かす時間を確保しましょう。朝食のあいだに窓を開けて換気し、結露を飛ばしておく。帰宅後の陰干しまで含めて、家族みんなで片付けるのも良い習慣です。年に何度かの家族の週末を、確かなものにする。そのための投資として、トンネルテントは頼もしい選択です。"
+      ], "texture", "夕暮れに灯りが漏れる幕。キャンプ場で「帰る場所」がある安心感は、何にも代えがたい。"]
+    ]
+  },
+  "hexa-tarp": {
+    title: "日陰は、持っていくもの。張り方で変わる午後の質。",
+    lead: "夏のキャンプでいちばんの贅沢は、風の通る日陰で過ごす午後かもしれません。ヘキサタープは、六角形の幕を張ることで、サイトの中心に大きな屋根をつくる道具です。日差しを遮り、突然の雨を受け止め、それでいて風は通す。張り方次第で表情を変えるこの一枚が、キャンプの過ごし方を大きく広げてくれます。",
+    sections: [
+      ["稜線の美しさは、張りの正確さから", [
+        "ヘキサタープの設営は、2本のメインポールで幕の頂点を決め、六方向へ張り綱を引くことから始まります。左右対称にテンションをかけると、幕に美しい稜線が現れます。この稜線こそが、雨水を流し、風をいなす機能そのもの。シワなく張れたタープは、それだけでサイト全体を引き締めて見せます。",
+        "最初は平らな場所で基本の張り方を覚えるのがおすすめです。ペグの角度は張り綱の延長線上に、しっかりと打ち込む。慣れてくれば、片側を低く落として風よけにしたり、木にロープを渡して変形張りを楽しんだりと、応用の幅が広がっていきます。張る行為そのものが、キャンプの楽しみになる道具です。"
+      ], "scene", "タープの下に椅子とテーブルを置けば、そこが午後のリビングになる。風の通る日陰は格別だ。"],
+      ["日差しと風向きで、角度を変える", [
+        "タープの真価は、状況に合わせて姿を変えられることにあります。朝は東側を高く上げて光を取り込み、昼は日差しを遮る角度に、夕方は西日を避けて片側を落とす。ポールの高さと張り綱の長さを調整するだけで、居心地は大きく変わります。太陽の動きを読むことは、野外で過ごす大人の嗜みです。",
+        "コーナーの補強と張り綱の取り付け部は、力が集中する要です。テンションをかけたときに幕が引っ張られる感触を確かめながら、少しずつ均等に締めていく。強風が予想される夜は、幕を低く張り直すか、思い切って撤収する判断も大切です。道具を守ることが、翌日も楽しむための条件になります。"
+      ], "detail", "コーナーの補強と張り綱。力が集中する部分の作りが、タープの寿命を決める。"],
+      ["幕越しの光を眺める時間", [
+        "タープの下から見上げる幕は、太陽の光を柔らかく透かします。木漏れ日のように揺れる陰影を眺めながら、冷えた飲み物を口に運ぶ。何もしない時間の豊かさを、タープは教えてくれます。読書、昼寝、ただ景色を眺めること。予定を詰め込まないキャンプの中心に、この屋根があります。",
+        "撤収時は、幕に付いた砂や葉を払い、湿っていれば干してから畳むのが基本です。ロープは絡まないよう束ねておくと、次の設営が格段に早くなります。テントと並んで、サイトの顔になるヘキサタープ。張るたびに上達を実感できる、長く付き合える一枚です。"
+      ], "texture", "下から見上げた幕と透ける光。陰影の揺らぎが、午後の時間を豊かにする。"]
+    ]
+  },
+  "low-chair": {
+    title: "地面に近いほど、焚き火は近い。低い椅子の幸福論。",
+    lead: "キャンプチェアの座面の高さは、過ごし方そのものを決めます。ローチェアに深く腰かけ、足を前に伸ばす。視線は自然と低くなり、焚き火の炎、夕景のグラデーション、仲間の表情が、ちょうどよい距離に収まります。立ったり座ったりを繰り返す日常から離れて、ただ眺める時間に身を委ねる。そのための一脚です。",
+    sections: [
+      ["焚き火を囲むための、ちょうどよい高さ", [
+        "座面が低いことの利点は、焚き火との距離感にあります。炎の暖かさが膝から胸へと届き、薪のはぜる音も近くに聞こえる。テーブルに手を伸ばす動作も、低い姿勢のまま自然に行えます。食事の椅子というより、夕方から夜にかけての時間を預ける場所。そう考えると、ローチェアの役割が見えてきます。",
+        "置き場所は、風向きと炎の距離を考えて決めましょう。煙が流れてこない位置に、火の粉が届かない距離を保つ。地面が柔らかい場所では、脚が沈まないよう平らな場所を選ぶことも大切です。椅子の位置が決まれば、その日のサイトの中心が決まります。"
+      ], "scene", "足を伸ばして炎を眺める。低い視線が、焚き火の時間をいちばん豊かにする。"],
+      ["座り心地は、布の張りと背の角度で決まる", [
+        "ローチェアの座り心地は、座面の布の張り具合と、背もたれの角度で決まります。体重を受けて布がしなやかに沈み、背中から腰までを面で支える感覚。長時間座っていても疲れにくい椅子は、この「沈み込み」と「支え」のバランスが取れています。試座の際は、数分座ってみることをおすすめします。",
+        "フレームの接合部は、開閉を繰り返す部分だけに、作りの確かさが表れます。がたつきなく開き、しっかりと固定されること。折りたたんだときの収まりの良さも、車への積載を考えると見逃せません。毎週のように使う道具だからこそ、細部の仕上がりが満足度を左右します。"
+      ], "detail", "座面の布とフレームの接合部。開閉を繰り返す部分の作りが、長く使えるかを決める。"],
+      ["何もしない時間を、格上げする", [
+        "夕景が沈み、焚き火の炎だけが揺れる時間。ローチェアに身を預け、グラスを傾けながら、今日の出来事をぼんやりと振り返る。スマートフォンを置いて、ただ火を眺める。そんな何もしない時間が、キャンプの記憶の中ではいちばん鮮明に残るものです。椅子は、その時間の質を決める道具なのです。",
+        "手入れは、布に付いた砂や灰を払い、湿った日は陰干しすること。焚き火のそばで使う以上、火の粉の跡も勲章のひとつです。自分専用の一脚を決めて、座るたびに身体に馴染んでいく感覚を楽しむ。大人のキャンプは、こうした定番を育てる楽しみでもあります。"
+      ], "texture", "夕方の光を受ける座面の布。使い込むほどに、自分の形に馴染んでいく。"]
+    ]
+  },
+  "reclining-chair": {
+    title: "角度を変えれば、時間が変わる。湖畔の午後を自分の姿勢で。",
+    lead: "食事のときは背筋を伸ばして、読書のときは少し倒して、昼寝のときは大きく寝かせる。リクライニングチェアは、背もたれの角度を変えることで、一脚で何通りもの過ごし方を叶える椅子です。湖畔や林間のサイトで、本とコーヒーを傍らに置いて過ごす午後。その姿勢を、自分の好みに合わせて選べる贅沢があります。",
+    sections: [
+      ["姿勢を選べることは、時間をデザインすること", [
+        "キャンプの時間は、刻々と姿勢が変わります。朝食ではテーブルに向かい、午前中は読書、午後はうたた寝、夕方は景色を眺める。そのたびに椅子を替えたり、窮屈な姿勢を我慢したりする必要はありません。レバーひとつで背の角度を変えられることは、滞在全体の快適さを底上げしてくれます。",
+        "角度の調整は、座ったまま無理なく操作できることが理想です。倒しすぎると食事には向きませんし、起こしすぎると首が疲れます。自分の「いちばん長く過ごす姿勢」を基準に、微調整を重ねていく。椅子と身体の対話も、使いこなしの楽しみのひとつです。"
+      ], "scene", "湖畔に置いた一脚と、読みかけの本。角度を決めれば、午後の過ごし方が決まる。"],
+      ["頭を預けられる安心感", [
+        "リクライニングチェアの要は、ヘッドレストと背もたれの支えです。頭の重さを預けられると、首や肩の力が抜け、呼吸まで深くなります。肘掛けに腕を置き、足を伸ばす。身体のどこにも無理のない姿勢が作れることが、長時間のくつろぎを可能にします。",
+        "布地の張りやクッションの厚みも、座り心地を左右します。背中全体を面で支え、腰のカーブに沿う形状であれば、昼寝から目覚めたときの身体の軽さが違います。折りたたみ時の大きさや持ち運びやすさと合わせて、自分のキャンプスタイルに合う一脚を選んでください。"
+      ], "detail", "ヘッドレストと肘掛けまわり。頭を預けられるかどうかが、くつろぎの深さを決める。"],
+      ["サイトの特等席をつくる", [
+        "リクライニングチェアの置き場所は、そのままサイトの特等席になります。湖面が見える方角、夕日が沈む方角、木陰で風の通る場所。椅子を置いて座り、景色との距離を確かめてから、サイドテーブルやランタンの位置を決める。そんな段取りが、滞在の満足度を高めます。",
+        "布地は、砂や落ち葉を払って陰干しするのが基本の手入れです。季節の終わりには、フレームの接合部や布の縫製を点検しておくと、翌シーズンも安心です。何年もかけて自分の姿勢に馴染んでいく一脚。週末の午後を預ける相手として、じっくり選びたい道具です。"
+      ], "texture", "縫製とクッションの質感。身体を預ける道具だからこそ、細部の仕上がりが効いてくる。"]
+    ]
+  },
+  "roll-table": {
+    title: "巻いて運んで、広げて囲む。キャンプの食卓はここから。",
+    lead: "朝食のコーヒー、昼の軽食、夜の酒と肴。キャンプの一日は、テーブルを囲む時間で区切られています。ロールテーブルは、天板を巻いて収納できる構造で、運びやすさと食卓としての安定感を両立した一台です。サイトの中心に置けば、そこが自然と人の集まる場所になる。そんな存在感のある道具です。",
+    sections: [
+      ["組み立ての段取りが、朝の時間を決める", [
+        "ロールテーブルの組み立ては、脚のフレームを広げ、天板を広げて載せるという明快な手順です。慣れれば数分で食卓が完成します。朝、テントから出てまずテーブルを組み立て、湯を沸かしながら朝食の準備を始める。この段取りの良さが、キャンプの朝を気持ちよくしてくれます。",
+        "置き場所は、椅子との高さのバランスを考えて決めましょう。ローチェアには低めに、食事中心ならやや高めに。地面の凹凸でがたつく場合は、脚の下に小石や板を噛ませるなどの工夫を。平らで安定した天板は、調理も食事も格段にしやすくします。"
+      ], "scene", "朝食のプレートとコーヒーが並ぶ天板。食卓が整うと、一日の始まりが整う。"],
+      ["天板の質感が、食事の景色をつくる", [
+        "すのこ状に並ぶ天板は、ロール構造ならではの表情です。マグカップやプレートを置いたときの収まり、朝の光を受けたときの陰影。食事の写真を撮りたくなるような景色が、テーブルの上で生まれます。道具の見た目は、食事の美味しさにも影響するものです。",
+        "天板の隙間は、水や砂を落としてくれる実用的な構造でもあります。調理の際は、熱い鍋を直接置かず、鍋敷きを使うのが長持ちのコツ。飲み物をこぼしたら、すぐに拭き取る。使い終わりに布でひと拭きする習慣が、質感を保ちます。"
+      ], "detail", "すのこ状の天板とマグカップ。朝の光を受けた陰影が、食卓の景色をつくる。"],
+      ["囲む時間の中心として", [
+        "夕方、テーブルにランタンとグラスが並ぶ頃、サイトの空気は一変します。今日の出来事を語り合い、明日の予定を立てる。テーブルは単なる家具ではなく、会話の中心であり、滞在のリズムを作る装置です。人数に合わせて椅子を寄せ、距離を縮める。そんな使い方の幅も魅力です。",
+        "撤収時は、天板を巻いてフレームと一緒に収納します。湿気や汚れを拭き取っておくと、次の組み立てが気持ちよく始められます。車の積載でも場所を取らない形状は、道具が増えがちな大人のキャンプにはありがたい配慮です。食卓を制する者は、キャンプを制する。ロールテーブルは、その要になる一台です。"
+      ], "texture", "湯気の立つマグと天板の木目。朝の光の中で、この景色に何度でも出会いたくなる。"]
+    ]
+  },
+  "led-lantern": {
+    title: "火を使わない灯りが、夜の過ごし方を静かに変える。",
+    lead: "キャンプの夜は、灯りの質で決まります。LEDランタンは、火を使わずに温かみのある光を届ける道具です。テントの中でも、テーブルの上でも、子どもやペットのいるサイトでも、安心して使える。明るさの調整次第で、食事の灯りにも、読書の灯りにも、眠る前の穏やかな灯りにもなります。",
+    sections: [
+      ["明るさを選べることが、夜を豊かにする", [
+        "ランタン選びで大切なのは、最大の明るさよりも、明るさの幅です。食事の支度には手元がよく見える光を、食後は会話が弾む柔らかな光を、就寝前は目に優しい弱い光を。ダイヤルやスイッチで自在に調整できると、夜の過ごし方にメリハリが生まれます。",
+        "置き場所でも光の印象は変わります。テーブルの中央に置けば食卓全体を照らし、テント内に吊るせば室内全体に光が回ります。地面に置くと影が長く伸び、サイトに奥行きが生まれる。ひとつの灯りで何通りもの夜を演出できるのが、ランタンの面白さです。"
+      ], "scene", "テーブルのランタンと、灯りの漏れるテント。夜のサイトは、光の置き方で表情を変える。"],
+      ["温かみのある光色を選ぶ理由", [
+        "LEDの光は、色温度によって印象が大きく変わります。白く強い光は作業向きですが、くつろぎの時間には、焚き火に近い暖色の光が似合います。料理の色が美味しく見え、人の表情も柔らかく映る。光色へのこだわりは、大人の道具選びの証しです。",
+        "本体の操作部は、暗闇でも手探りで分かることが理想です。ダイヤルの回し心地、スイッチの確かな感触。夜中に目覚めたとき、迷わず弱い光を点けられるかどうか。細部への配慮が、毎晩の使い勝手を決めます。電源まわりの仕様は、自分のキャンプ頻度に合わせて確認しておきましょう。"
+      ], "detail", "柔らかく拡散する光と操作ダイヤル。暗闇でも迷わず扱えることが、毎晩の安心につながる。"],
+      ["星空と灯りの、ほどよい距離", [
+        "明るすぎる灯りは、星空を消してしまいます。食後のひとときはランタンを弱め、目を暗闇に慣らして空を見上げる。焚き火の炎と、弱めたランタンの光と、満天の星。そのバランスが取れた夜は、キャンプの記憶に深く刻まれます。灯りを操ることは、夜を操ることなのです。",
+        "手入れは、本体の汚れを拭き取り、電源まわりを点検しておくこと。出発前には点灯確認を忘れずに。テントの入口、テーブル、寝室と、滞在中いちばん手に取る道具だからこそ、信頼できる一台を選びたいものです。夜の時間を預ける相手として、じっくり見極めてください。"
+      ], "texture", "夜の森に浮かぶ温かな光。星空を消さない明るさが、夜の贅沢を守る。"]
+    ]
+  },
+  "cooler-box-25l": {
+    title: "冷えた一杯が待っている。それだけで、設営の疲れは報われる。",
+    lead: "サイトに到着し、テントとタープを張り終えたあとの一杯。この瞬間のために、クーラーボックスはあります。25Lという容量は、ふたり分の食材とドリンクを無理なく収める、週末キャンプにちょうどよいサイズです。保冷の工夫次第で、翌日の朝食の食材まで安心して預けられる。食の楽しみを支える、縁の下の主役です。",
+    sections: [
+      ["詰め方の段取りが、保冷を決める", [
+        "クーラーボックスの性能を引き出すのは、詰め方の工夫です。底に氷や保冷剤を敷き、冷やしたいものを密着させる。隙間が多いと冷気が逃げるため、タオルなどで埋めるのも有効です。飲み物は先に冷やしておくこと。開閉の回数を減らすため、取り出す順番を考えて配置することも大切です。",
+        "食材は、初日の夕食分と翌朝の分を分けて収めると、開ける時間が短くなります。生鮮食品は密閉容器に入れ、氷の水に触れないよう配慮を。こうした段取りの積み重ねが、真夏のキャンプでも食材の鮮度を守ります。道具の性能と使い手の工夫、両方があってこその保冷です。"
+      ], "scene", "氷の中から冷えた一本を取り出す。設営を終えたあとの、この瞬間のために詰めてきた。"],
+      ["置き場所と開閉の作法", [
+        "サイトでは、直射日光を避けた日陰に置くのが基本です。タープの下やテントの影、風通しのよい場所を選ぶ。蓋の開閉は短く、必要なものを一度に取り出す。蓋のラッチを確実に閉めることも、冷気を守るうえで見逃せません。当たり前の作法が、保冷時間を延ばします。",
+        "蓋の上は、ちょっとした物置きや簡易テーブルとしても使えます。ただし、座る場合は耐荷重の確認を。持ち運びの際は、内容物の重さが加わるため、ハンドルの握りやすさや本体のバランスも重要です。車からサイトまでの距離が長いキャンプ場では、この差が効いてきます。"
+      ], "detail", "蓋のラッチとハンドルまわり。確実に閉まること、運びやすいことが、毎回の満足度を決める。"],
+      ["食の楽しみを、最後まで守る", [
+        "キャンプの食事は、食材の鮮度で決まります。冷えたドリンク、鮮度の保たれた肉や野菜、翌朝のヨーグルトやフルーツ。クーラーボックスがしっかり働いてくれるからこそ、メニューの幅が広がります。地元の道の駅で買った食材を持ち帰る楽しみも、この一台があってこそです。",
+        "帰宅後は、中の水を抜き、洗って完全に乾かしてから収納するのが基本です。においが残らないよう、蓋を開けたまま保管するのも良い方法です。次回の出発前には、保冷剤を冷凍庫へ。準備の段取りまで含めて、クーラーボックスは食の時間を支える相棒です。冷えた一杯の約束を守る一台を、ぜひサイトの定位置に。"
+      ], "texture", "結露をまとった蓋の表面。冷たさが保たれている証しであり、期待感そのものだ。"]
+    ]
+  }
+};
+
+/* devストア接続に失敗しても各アイテムの内容を確認できるよう、
+   2026年12月23日にStorefront APIから取得した実データのスナップショットを初期表示にする。
+   接続に成功すれば実データで置き換わる。 */
+var SNAPSHOT_DATE = "2026年12月23日";
+var FALLBACK_NODES = [{"title": "ドームテント 2人用", "handle": "dome-tent-2p", "description": "連携テスト用のサンプル商品です。", "productType": "Tent", "tags": ["national-outdoor-test", "tent"], "availableForSale": true, "variants": {"nodes": [{"id": "gid://shopify/ProductVariant/69036773277869", "title": "Default Title", "availableForSale": true, "price": {"amount": "39800.0", "currencyCode": "JPY"}, "compareAtPrice": null}]}}, {"title": "ワンポールテント", "handle": "one-pole-tent", "description": "連携テスト用のサンプル商品です。", "productType": "Tent", "tags": ["national-outdoor-test", "tent"], "availableForSale": true, "variants": {"nodes": [{"id": "gid://shopify/ProductVariant/69036775145645", "title": "Default Title", "availableForSale": true, "price": {"amount": "54800.0", "currencyCode": "JPY"}, "compareAtPrice": null}]}}, {"title": "トンネルテント", "handle": "tunnel-tent", "description": "連携テスト用のサンプル商品です。", "productType": "Tent", "tags": ["national-outdoor-test", "tent"], "availableForSale": true, "variants": {"nodes": [{"id": "gid://shopify/ProductVariant/69036800377005", "title": "Default Title", "availableForSale": true, "price": {"amount": "89800.0", "currencyCode": "JPY"}, "compareAtPrice": null}]}}, {"title": "ヘキサタープ", "handle": "hexa-tarp", "description": "連携テスト用のサンプル商品です。", "productType": "Tarp", "tags": ["national-outdoor-test", "tarp"], "availableForSale": true, "variants": {"nodes": [{"id": "gid://shopify/ProductVariant/69036811092141", "title": "Default Title", "availableForSale": true, "price": {"amount": "24800.0", "currencyCode": "JPY"}, "compareAtPrice": null}]}}, {"title": "ローチェア", "handle": "low-chair", "description": "連携テスト用のサンプル商品です。", "productType": "Chair", "tags": ["chair", "national-outdoor-test"], "availableForSale": true, "variants": {"nodes": [{"id": "gid://shopify/ProductVariant/69036816072877", "title": "Default Title", "availableForSale": true, "price": {"amount": "12800.0", "currencyCode": "JPY"}, "compareAtPrice": null}]}}, {"title": "リクライニングチェア", "handle": "reclining-chair", "description": "連携テスト用のサンプル商品です。", "productType": "Chair", "tags": ["chair", "national-outdoor-test"], "availableForSale": true, "variants": {"nodes": [{"id": "gid://shopify/ProductVariant/69036816269485", "title": "Default Title", "availableForSale": true, "price": {"amount": "18800.0", "currencyCode": "JPY"}, "compareAtPrice": null}]}}, {"title": "ロールテーブル", "handle": "roll-table", "description": "連携テスト用のサンプル商品です。", "productType": "Table", "tags": ["national-outdoor-test", "table"], "availableForSale": true, "variants": {"nodes": [{"id": "gid://shopify/ProductVariant/69036816433325", "title": "Default Title", "availableForSale": true, "price": {"amount": "16800.0", "currencyCode": "JPY"}, "compareAtPrice": null}]}}, {"title": "LEDランタン", "handle": "led-lantern", "description": "連携テスト用のサンプル商品です。", "productType": "Lantern", "tags": ["lantern", "national-outdoor-test"], "availableForSale": true, "variants": {"nodes": [{"id": "gid://shopify/ProductVariant/69036816597165", "title": "Default Title", "availableForSale": true, "price": {"amount": "6980.0", "currencyCode": "JPY"}, "compareAtPrice": null}]}}, {"title": "クーラーボックス 25L", "handle": "cooler-box-25l", "description": "連携テスト用のサンプル商品です。", "productType": "Cooler Box", "tags": ["cooler", "national-outdoor-test"], "availableForSale": true, "variants": {"nodes": [{"id": "gid://shopify/ProductVariant/69036816662701", "title": "Default Title", "availableForSale": true, "price": {"amount": "14800.0", "currencyCode": "JPY"}, "compareAtPrice": null}]}}];
+var PRODUCTS = FALLBACK_NODES.map(normalize);
+var loadState = "fallback"; /* fallback | ok */
+var loadFailed = false;
+var cart = null, cartBusy = false;
+var currentDetail = null, detailVariantId = null, detailQty = 1;
+var captionTimer = null;
+
+function yen(n){ return "¥" + Math.round(n).toLocaleString("ja-JP"); }
+function esc(t){ return String(t == null ? "" : t).replace(/[&<>"']/g, function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function prod(handle){ for (var i=0;i<PRODUCTS.length;i++){ if (PRODUCTS[i].handle===handle) return PRODUCTS[i]; } return null; }
+function copyOf(p){ return COPY[p.handle] || { catch:"", desc:p.description || "", personAlt:p.name, steps:[] }; }
+function toast(msg){
+  var t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(t._h); t._h=setTimeout(function(){ t.classList.remove("show"); },3000);
+}
+
+/* ---------- Storefront API ---------- */
+function api(query, variables){
+  return fetch(API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json",
+               "X-Shopify-Storefront-Access-Token": STOREFRONT_TOKEN },
+    body: JSON.stringify({ query: query, variables: variables || {} })
+  }).then(function(res){
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return res.json();
+  }).then(function(json){
+    if (!json.data) {
+      var msg = (json.errors && json.errors[0] && json.errors[0].message) || "APIエラー";
+      throw new Error(msg);
+    }
+    return json.data;
+  });
+}
+var PRODUCTS_QUERY =
+  'query { products(first: 20, query: "tag:national-outdoor-test") { nodes {' +
+  ' title handle description productType tags availableForSale' +
+  ' featuredImage { url altText }' +
+  ' images(first: 5) { nodes { url altText } }' +
+  ' variants(first: 20) { nodes { id title availableForSale' +
+  '   price { amount currencyCode } compareAtPrice { amount currencyCode }' +
+  '   selectedOptions { name value } } } } } }';
+
+function normalize(node){
+  var apiImgs = (node.images && node.images.nodes || []).map(function(im){ return im.url; });
+  if (!apiImgs.length && node.featuredImage) apiImgs = [node.featuredImage.url];
+  var local = IMAGES[node.handle] || { person: "assets/hero.jpg", product: "assets/hero.jpg" };
+  return {
+    handle: node.handle, name: node.title, description: node.description || "",
+    productType: node.productType || "", tags: node.tags || [],
+    availableForSale: !!node.availableForSale,
+    personImg: local.person,
+    video: VIDEOS[node.handle] || null,
+    productImg: apiImgs.length ? apiImgs[0] : local.product,
+    imgIsFallback: !apiImgs.length,
+    variants: (node.variants.nodes || []).map(function(v){
+      return { id: v.id, title: v.title, available: !!v.availableForSale,
+        qty: (typeof v.quantityAvailable === "number" ? v.quantityAvailable : null),
+        price: parseFloat(v.price.amount),
+        compareAt: v.compareAtPrice ? parseFloat(v.compareAtPrice.amount) : null };
+    })
+  };
+}
+function isDefaultVariant(p){ return p.variants.length === 1 && p.variants[0].title === "Default Title"; }
+function minPrice(p){ return Math.min.apply(null, p.variants.map(function(v){ return v.price; })); }
+function anyAvailable(p){ return p.availableForSale && p.variants.some(function(v){ return v.available; }); }
+
+function setStatus(html, isError){
+  document.getElementById("liveStatus").innerHTML =
+    '<span class="live-dot' + (isError ? " err" : "") + '"></span>' + html;
+}
+function loadProducts(attempt){
+  attempt = attempt || 0;
+  if (attempt === 0) {
+    setStatus("<b>devストアに接続中…</b>　" + SHOP_DOMAIN + "（Storefront API 2026-01）", false);
+    renderSections();
+  }
+  return api(PRODUCTS_QUERY).then(function(data){
+    var nodes = data.products.nodes || [];
+    if (!nodes.length) throw new Error("商品が0件でした");
+    PRODUCTS = nodes.map(normalize);
+    loadState = "ok"; loadFailed = false;
+    var now = new Date();
+    var hh = ("0"+now.getHours()).slice(-2), mm = ("0"+now.getMinutes()).slice(-2), ss = ("0"+now.getSeconds()).slice(-2);
+    setStatus("<b>LIVE — devストア接続中</b>　" + SHOP_DOMAIN +
+      "　｜　商品 " + PRODUCTS.length + "件取得　｜　最終取得 " + hh + ":" + mm + ":" + ss +
+      "　｜　テスト店舗のため実決済は行われません", false);
+    document.getElementById("heroCount").textContent =
+      "全" + PRODUCTS.length + "アイテム — " + SNAPSHOT_DATE + "取得時点の商品情報です";
+    renderSections();
+    if (currentDetail) { var p = prod(currentDetail.handle); if (p) { currentDetail = p; renderBuyCol(); } }
+  }).catch(function(err){
+    if (attempt < 2) {
+      return new Promise(function(r){ setTimeout(r, 900 * (attempt + 1)); })
+        .then(function(){ return loadProducts(attempt + 1); });
+    }
+    loadState = "fallback"; loadFailed = true;
+    setStatus("<b>devストアに接続できませんでした</b>（" + esc(err.message) + "）　" +
+      SNAPSHOT_DATE + "取得時点の商品情報を表示しています。　" +
+      '<button type="button" id="statusRetry" style="color:var(--link);text-decoration:underline;font-size:12.5px;padding:2px;">再試行する</button>', true);
+    document.getElementById("statusRetry").addEventListener("click", function(){ loadProducts(); });
+    document.getElementById("heroCount").textContent =
+      "全" + PRODUCTS.length + "アイテム — " + SNAPSHOT_DATE + "取得時点の商品情報です";
+    renderSections();
+  });
+}
+
+/* ---------- Top: product sections ---------- */
+function renderSections(){
+  var box = document.getElementById("productSections");
+  box.innerHTML = loadFailed
+    ? '<div class="state-box" style="padding:36px 24px 4px;">devストア（' + SHOP_DOMAIN + '）に接続できなかったため、' +
+      SNAPSHOT_DATE + 'に取得した商品情報を表示しています。各アイテムの詳細はそのままご覧いただけます。<br />' +
+      '<button class="pill small" type="button" id="retryBtn">再試行する</button></div>'
+    : "";
+  var retry = document.getElementById("retryBtn");
+  if (retry) retry.addEventListener("click", function(){ loadProducts(); });
+  PRODUCTS.forEach(function(p, i){
+    var c = copyOf(p), avail = anyAvailable(p);
+    var sec = document.createElement("section");
+    sec.className = "product-sec" + (i % 2 === 0 ? " gray" : "");
+    sec.id = "sec-" + p.handle;
+    sec.innerHTML =
+      '<figure class="pfig">' +
+        '<img src="' + esc(p.personImg) + '" alt="' + esc(c.personAlt) + '" loading="lazy" />' +
+        '<div class="pcopy">' +
+          '<p class="cat">' + esc(p.productType || "Item") + "</p>" +
+          "<h3>" + esc(p.name) + "</h3>" +
+          '<p class="catch">' + esc(c.catch) + "</p>" +
+          '<div class="pbottom">' +
+            '<p class="pprice">' + yen(minPrice(p)) + "（税込）" +
+              (avail ? '　<span class="stock-ok">在庫あり</span>' : "　SOLD OUT") + "</p>" +
+            '<div class="cta-row"><button class="pill small" type="button" data-act="detail">詳細を見る</button>' +
+            (avail ? '<button class="more-link" type="button" data-act="buy">購入する</button>'
+                   : '<button class="more-link" type="button" data-act="detail">詳しく見る</button>') +
+            "</div>" +
+          "</div>" +
+        "</div>" +
+      "</figure>";
+    sec.querySelectorAll('[data-act="detail"]').forEach(function(b){
+      b.addEventListener("click", function(e){ e.stopPropagation(); openDetail(p.handle); });
+    });
+    var buy = sec.querySelector('[data-act="buy"]');
+    if (buy) buy.addEventListener("click", function(e){ e.stopPropagation(); openDetail(p.handle); });
+    var fig = sec.querySelector(".pfig");
+    fig.addEventListener("click", function(){ openDetail(p.handle); });
+    box.appendChild(sec);
+  });
+}
+</script>
+
+<script>
+"use strict";
+/* ---------- Views / nav ---------- */
+function showView(name){
+  document.getElementById("viewShop").classList.toggle("active", name !== "detail");
+  document.getElementById("viewDetail").classList.toggle("active", name === "detail");
+  if (name !== "detail"){
+    if (captionTimer){ clearInterval(captionTimer); captionTimer = null; }
+    var dv = document.getElementById("detailVideo"); if (dv) dv.pause();
+  }
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+function gotoId(id){
+  showView("shop");
+  setTimeout(function(){ var el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: "smooth" }); }, 60);
+}
+var CAT_TARGET = { tent:"sec-dome-tent-2p", tarp:"sec-hexa-tarp", chair:"sec-low-chair",
+                   table:"sec-roll-table", lantern:"sec-led-lantern", cooler:"sec-cooler-box-25l" };
+document.querySelectorAll("[data-cat]").forEach(function(b){
+  b.addEventListener("click", function(){
+    if (b.dataset.cat === "info") gotoId("infoSection");
+    else gotoId(CAT_TARGET[b.dataset.cat] || "lineupHead");
+  });
+});
+document.getElementById("brandHome").addEventListener("click", function(){ showView("shop"); });
+document.getElementById("ctaShop").addEventListener("click", function(){ gotoId("lineupHead"); });
+document.getElementById("ctaInfo").addEventListener("click", function(){ gotoId("infoSection"); });
+document.getElementById("footShop").addEventListener("click", function(){ gotoId("lineupHead"); });
+document.getElementById("footInfo").addEventListener("click", function(){ gotoId("infoSection"); });
+document.getElementById("crumbBack").addEventListener("click", function(){ gotoId("lineupHead"); });
+
+/* ---------- Detail ---------- */
+function openDetail(handle){
+  var p = prod(handle); if (!p) return;
+  currentDetail = p; detailQty = 1;
+  var firstAvail = p.variants.filter(function(v){ return v.available; })[0];
+  detailVariantId = firstAvail ? firstAvail.id : null;
+  document.getElementById("crumbName").textContent = p.name;
+  renderDetailMain(); renderBuyCol(); showView("detail");
+}
+function selVariant(){
+  var p = currentDetail, found = null;
+  p.variants.forEach(function(v){ if (v.id === detailVariantId) found = v; });
+  return found;
+}
+function articleHtml(p){
+  var a = ARTICLES[p.handle];
+  if (!a) return "";
+  var secs = a.sections.map(function(sec){
+    var paras = sec[1].map(function(t){ return '<p class="a-body">' + esc(t) + "</p>"; }).join("");
+    var img = (ARTICLE_IMAGES[p.handle] || {})[sec[2]] || "assets/hero.jpg";
+    return "<h4>" + esc(sec[0]) + "</h4>" + paras +
+      '<figure><img src="' + esc(img) + '" alt="' + esc(sec[3]) + '" loading="lazy" />' +
+      "<figcaption>" + esc(sec[3]) + "（イメージ画像）</figcaption></figure>";
+  }).join("");
+  return '<article class="article">' +
+    '<p class="a-kicker">STORY</p>' +
+    '<h3 class="a-title">' + esc(a.title) + "</h3>" +
+    '<p class="a-lead">' + esc(a.lead) + "</p>" + secs +
+    '<p class="a-end">NATIONAL OUTDOOR JOURNAL</p></article>';
+}
+function renderDetailMain(){
+  var p = currentDetail, c = copyOf(p);
+  var stepsHtml = c.steps.map(function(s, i){
+    return '<li><span class="no">STEP ' + (i + 1) + "</span><h4>" + esc(s[0]) + "</h4><p>" + esc(s[1]) + "</p></li>";
+  }).join("");
+  var specRows = [
+    ["商品タイプ", p.productType || "—"],
+    ["タグ", p.tags.join(" / ") || "—"],
+    ["handle", p.handle],
+    ["バリエーション", isDefaultVariant(p) ? "単一（Default Title）" : p.variants.length + "種"],
+    ["devストア登録の説明", p.description || "（未登録）"],
+    ["登録先", "devストア NATIONAL OUTDOOR TEST"]
+  ].map(function(s){ return "<li><b>" + esc(s[0]) + "</b><span>" + esc(s[1]) + "</span></li>"; }).join("");
+
+  var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var mediaHtml = p.video
+    ? '<video id="detailVideo" src="' + esc(p.video) + '" poster="' + esc(p.personImg) + '" ' +
+      (reduceMotion ? "" : "autoplay ") +
+      'muted loop playsinline preload="auto" aria-label="' + esc(p.name) + 'の使い方イメージ動画"></video>'
+    : '<img src="' + esc(p.personImg) + '" alt="' + esc(c.personAlt) + '" />';
+  var mediaCap = p.video
+    ? "15秒の使い方イメージ動画です（自動再生・ループ・無音）。右下のボタンで一時停止できます。"
+    : "自動再生・ループ・ミュート想定のイメージ映像です（試作のため、静止画のアニメーションで表現しています）。";
+
+  document.getElementById("detailMain").innerHTML =
+    '<p class="cat">' + esc(p.productType || "Item") + "</p>" +
+    "<h2>" + esc(p.name) + "</h2>" +
+    '<p class="catch">' + esc(c.catch) + "</p>" +
+    '<p class="desc">' + esc(c.desc) + "</p>" +
+
+    '<div class="media-block"><h3>使い方イメージ</h3>' +
+    '<div class="video-visual' + (p.video ? " has-video" : "") + '" id="videoVisual">' +
+      mediaHtml +
+      '<span class="vchip">使い方イメージ動画</span>' +
+      '<p class="vcaption" id="vCaption"></p>' +
+      '<button class="vplay" id="vPlay" type="button" aria-label="一時停止">❚❚</button>' +
+      '<span class="vprogress"><i id="vProgressBar"></i></span>' +
+    "</div>" +
+    '<p class="cap">' + mediaCap + "</p></div>" +
+
+    '<div class="media-block"><h3>使っているシーン</h3>' +
+    '<figure class="person-fig"><img src="' + esc(p.personImg) + '" alt="' + esc(c.personAlt) + '" /></figure>' +
+    '<p class="cap">' + esc(c.personAlt) + "（イメージ画像）</p></div>" +
+
+    '<div class="media-block"><h3>使い方のステップ</h3>' +
+    '<ul class="steps-list">' + stepsHtml + "</ul></div>" +
+
+    articleHtml(p) +
+
+    '<div class="media-block"><h3>商品イメージ</h3>' +
+    '<figure class="person-fig"><img src="' + esc(p.productImg) + '" alt="' + esc(p.name) + '" /></figure>' +
+    '<p class="cap">' + (p.imgIsFallback ? "devストアに商品写真が未登録のため、イメージ画像を表示しています。写真を登録すれば自動で切り替わります。" : "devストアに登録された商品写真です。") + "</p></div>" +
+
+    '<div class="media-block"><h3>仕様・登録情報</h3>' +
+    '<ul class="spec-list">' + specRows + "</ul>" +
+    '<p class="cap">配送・送料・税はdevストア側の設定がチェックアウトに反映されます。</p></div>' +
+
+    '<div class="home-back"><button class="pill outline" type="button" id="homeBackBtn">ホームに戻る</button></div>';
+
+  document.getElementById("homeBackBtn").addEventListener("click", function(){ showView("shop"); });
+
+  /* 動画キャプションをステップ順にループ表示 */
+  var cap = document.getElementById("vCaption"), idx = 0, playing = true;
+  function setCaption(){
+    if (!c.steps.length){ cap.textContent = c.catch; return; }
+    cap.style.opacity = "0";
+    setTimeout(function(){
+      cap.innerHTML = '<span class="vstep">STEP ' + (idx + 1) + " / " + c.steps.length + "</span>" +
+        esc(c.steps[idx][0]) + " — " + esc(c.steps[idx][1]);
+      cap.style.opacity = "1";
+    }, 320);
+  }
+  setCaption();
+  if (captionTimer) clearInterval(captionTimer);
+  captionTimer = setInterval(function(){
+    if (!playing) return;
+    idx = (idx + 1) % Math.max(1, c.steps.length); setCaption();
+  }, 4000);
+  var vv = document.getElementById("videoVisual"), vp = document.getElementById("vPlay");
+  var vid = document.getElementById("detailVideo");
+  function setPlayingUI(){
+    vv.classList.toggle("paused", !playing);
+    vp.textContent = playing ? "❚❚" : "▶";
+    vp.setAttribute("aria-label", playing ? "一時停止" : "再生");
+  }
+  if (vid){
+    vid.muted = true;
+    var bar = document.getElementById("vProgressBar");
+    vid.addEventListener("timeupdate", function(){
+      if (vid.duration) bar.style.transform = "scaleX(" + (vid.currentTime / vid.duration) + ")";
+    });
+    vid.addEventListener("error", function(){
+      var im = document.createElement("img"); im.src = p.personImg; im.alt = c.personAlt;
+      vid.replaceWith(im); vv.classList.remove("has-video"); vid = null;
+    }, true);
+    if (reduceMotion){ playing = false; setPlayingUI(); }
+    else {
+      var pr = vid.play();
+      if (pr && pr.catch) pr.catch(function(){ playing = false; setPlayingUI(); });
+    }
+  }
+  vp.addEventListener("click", function(){
+    playing = !playing;
+    if (vid){ if (playing) vid.play(); else vid.pause(); }
+    setPlayingUI();
+  });
+}
+
+/* ---------- Buy side column + mobile bar ---------- */
+function renderBuyCol(){
+  var p = currentDetail, avail = anyAvailable(p), sel = selVariant();
+  var price = sel ? sel.price : minPrice(p);
+  var compareHtml = (sel && sel.compareAt && sel.compareAt > sel.price)
+    ? ' <small style="text-decoration:line-through;">' + yen(sel.compareAt) + "</small>" : "";
+  var varSection = "";
+  if (!isDefaultVariant(p)){
+    varSection = '<p class="opt-label">バリエーション</p><div class="variant-row">' +
+      p.variants.map(function(v){
+        return '<button type="button" data-var="' + esc(v.id) + '"' + (v.available ? "" : " disabled") +
+          ' class="' + (detailVariantId === v.id ? "sel" : "") + '">' + esc(v.title) + (v.available ? "" : "（売切）") + "</button>";
+      }).join("") + "</div>";
+  }
+  var stockLine = !avail ? "現在購入できません"
+    : (sel && sel.qty !== null ? "在庫あり（残り" + sel.qty + "点）" : "在庫あり");
+  var buyArea = !avail
+    ? '<button class="pill" type="button" disabled>SOLD OUT</button>'
+    : '<p class="opt-label">数量</p>' +
+      '<div class="qty-row"><button type="button" id="qMinus" aria-label="数量を減らす">−</button>' +
+      '<output id="qOut">' + detailQty + '</output>' +
+      '<button type="button" id="qPlus" aria-label="数量を増やす">＋</button></div>' +
+      '<button class="pill" type="button" id="addBtn">カートに入れる</button>' +
+      '<button class="pill outline" type="button" id="buyNowBtn">今すぐ購入</button>';
+
+  document.getElementById("buyCol").innerHTML =
+    '<p class="bname">' + esc(p.name) + "</p>" +
+    '<p class="bprice">' + yen(price) + compareHtml + " <small>税込</small></p>" +
+    '<p class="bstock ' + (avail ? "ok" : "out") + '">' + stockLine + "</p>" +
+    varSection + buyArea +
+    '<p class="bnote"><b>配送について</b><br />送料・税はdevストアのチェックアウト側で計算されます。テスト店舗のため実際の決済・発送は行われません。</p>' +
+    (loadState === "ok"
+      ? '<p class="bnote">価格・在庫はShopify devストアの実データです（Storefront API）。</p>'
+      : '<p class="bnote">devストアに接続できないため、' + SNAPSHOT_DATE + '取得時点の価格・在庫を表示しています。カート追加は接続が回復してからお試しください。</p>');
+
+  document.getElementById("buyBar").innerHTML =
+    '<div class="bb-info"><p class="bb-name">' + esc(p.name) + '</p>' +
+    '<p class="bb-price">' + yen(price) + " <small>税込</small></p></div>" +
+    (avail ? '<button class="pill small" type="button" id="barAddBtn">カートに入れる</button>'
+           : '<button class="pill small" type="button" disabled>SOLD OUT</button>');
+
+  document.querySelectorAll("#buyCol .variant-row button").forEach(function(b){
+    b.addEventListener("click", function(){ detailVariantId = b.dataset.var; detailQty = 1; renderBuyCol(); });
+  });
+  var qOut = document.getElementById("qOut");
+  var qm = document.getElementById("qMinus"), qp = document.getElementById("qPlus");
+  if (qm) qm.addEventListener("click", function(){ if (detailQty > 1){ detailQty--; qOut.textContent = detailQty; } });
+  if (qp) qp.addEventListener("click", function(){ if (detailQty < 99){ detailQty++; qOut.textContent = detailQty; } });
+  function doAdd(btn, then){
+    if (!detailVariantId){ toast("バリエーションを選択してください"); return; }
+    btn.disabled = true;
+    addToCart(detailVariantId, detailQty)
+      .then(then)
+      .catch(function(e){ toast("カート追加に失敗しました: " + e.message); })
+      .then(function(){ btn.disabled = false; });
+  }
+  var add = document.getElementById("addBtn");
+  if (add) add.addEventListener("click", function(){
+    doAdd(add, function(){ toast(p.name + " をカートに入れました"); openCart(); });
+  });
+  var barAdd = document.getElementById("barAddBtn");
+  if (barAdd) barAdd.addEventListener("click", function(){
+    doAdd(barAdd, function(){ toast(p.name + " をカートに入れました"); openCart(); });
+  });
+  var buy = document.getElementById("buyNowBtn");
+  if (buy) buy.addEventListener("click", function(){
+    doAdd(buy, function(){ goCheckout(); });
+  });
+}
+
+/* ---------- Cart（Cart API） ---------- */
+var CART_FIELDS =
+  "cart { id checkoutUrl totalQuantity" +
+  " cost { subtotalAmount { amount currencyCode } totalAmount { amount currencyCode } }" +
+  " lines(first: 50) { nodes { id quantity cost { totalAmount { amount currencyCode } }" +
+  "   merchandise { ... on ProductVariant { id title availableForSale price { amount currencyCode }" +
+  "     product { title handle } } } } } } userErrors { field message }";
+
+function cartMutation(name, query, variables){
+  return api(query, variables).then(function(data){
+    var payload = data[name];
+    if (payload.userErrors && payload.userErrors.length)
+      throw new Error(payload.userErrors.map(function(e){ return e.message; }).join(" / "));
+    if (!payload.cart) throw new Error("カートを取得できませんでした");
+    cart = payload.cart;
+    updateCartUI();
+    return cart;
+  });
+}
+function addToCart(variantId, qty){
+  if (cartBusy) return Promise.reject(new Error("処理中です"));
+  cartBusy = true;
+  var p = (!cart || !cart.id)
+    ? cartMutation("cartCreate",
+        "mutation($lines:[CartLineInput!]!){ cartCreate(input:{lines:$lines}){ " + CART_FIELDS + " } }",
+        { lines: [{ merchandiseId: variantId, quantity: qty }] })
+    : cartMutation("cartLinesAdd",
+        "mutation($cartId:ID!,$lines:[CartLineInput!]!){ cartLinesAdd(cartId:$cartId,lines:$lines){ " + CART_FIELDS + " } }",
+        { cartId: cart.id, lines: [{ merchandiseId: variantId, quantity: qty }] });
+  return p.then(function(c){ cartBusy = false; return c; },
+                function(e){ cartBusy = false; throw e; });
+}
+function updateLine(lineId, qty){
+  if (cartBusy || !cart) return;
+  cartBusy = true; updateCartUI();
+  var p = qty <= 0
+    ? cartMutation("cartLinesRemove",
+        "mutation($cartId:ID!,$lineIds:[ID!]!){ cartLinesRemove(cartId:$cartId,lineIds:$lineIds){ " + CART_FIELDS + " } }",
+        { cartId: cart.id, lineIds: [lineId] })
+    : cartMutation("cartLinesUpdate",
+        "mutation($cartId:ID!,$lines:[CartLineUpdateInput!]!){ cartLinesUpdate(cartId:$cartId,lines:$lines){ " + CART_FIELDS + " } }",
+        { cartId: cart.id, lines: [{ id: lineId, quantity: qty }] });
+  p.catch(function(e){ toast("カート更新に失敗しました: " + e.message); })
+   .then(function(){ cartBusy = false; updateCartUI(); });
+}
+function cartLines(){ return (cart && cart.lines && cart.lines.nodes) || []; }
+function cartSubtotal(){ return cart ? parseFloat(cart.cost.subtotalAmount.amount) : 0; }
+
+function updateCartUI(){
+  document.getElementById("cartCount").textContent = cart ? cart.totalQuantity : 0;
+  var box = document.getElementById("drawerItems"), foot = document.getElementById("drawerFoot");
+  var lines = cartLines();
+  if (!lines.length){
+    box.innerHTML = '<div class="drawer-empty">バッグは空です。<br />テントやチェアを選んでください。</div>';
+    foot.innerHTML = ""; return;
+  }
+  box.innerHTML = "";
+  lines.forEach(function(line){
+    var m = line.merchandise, p = prod(m.product.handle);
+    var img = p ? p.personImg : "assets/hero.jpg";
+    var varLabel = (m.title && m.title !== "Default Title") ? esc(m.title) + "<br />" : "";
+    var row = document.createElement("div"); row.className = "citem";
+    row.innerHTML = '<img src="' + esc(img) + '" alt="' + esc(m.product.title) + '" /><div>' +
+      '<p class="nm">' + esc(m.product.title) + '</p><p class="vr">' + varLabel + yen(parseFloat(m.price.amount)) + " / 点</p>" +
+      '<div class="row2"><span class="mini-qty"><button type="button" data-a="minus" aria-label="数量を減らす">−</button><output>' + line.quantity + '</output><button type="button" data-a="plus" aria-label="数量を増やす">＋</button></span>' +
+      '<span class="pr">' + yen(parseFloat(line.cost.totalAmount.amount)) + "</span></div>" +
+      '<button class="rm" type="button" data-a="remove">削除する</button></div>';
+    row.querySelectorAll("button").forEach(function(b){ b.disabled = cartBusy; });
+    row.querySelector('[data-a="minus"]').addEventListener("click", function(){ updateLine(line.id, line.quantity - 1); });
+    row.querySelector('[data-a="plus"]').addEventListener("click", function(){ updateLine(line.id, line.quantity + 1); });
+    row.querySelector('[data-a="remove"]').addEventListener("click", function(){ updateLine(line.id, 0); });
+    box.appendChild(row);
+  });
+  foot.innerHTML =
+    '<div class="total"><span>小計</span><b>' + yen(cartSubtotal()) + "</b></div>" +
+    '<p class="tax">税込・配送料はチェックアウト側で計算されます</p>' +
+    '<button class="pill" type="button" id="toCheckout"' + (cartBusy ? " disabled" : "") + ">購入手続きへ</button>" +
+    '<button class="keep" type="button" id="keepShopping">買い物を続ける</button>';
+  document.getElementById("toCheckout").addEventListener("click", goCheckout);
+  document.getElementById("keepShopping").addEventListener("click", closeCart);
+}
+function openCart(){
+  updateCartUI();
+  var d = document.getElementById("drawer");
+  d.removeAttribute("inert"); d.setAttribute("aria-hidden", "false"); d.classList.add("open");
+  document.getElementById("scrim").classList.add("open");
+}
+function closeCart(){
+  var d = document.getElementById("drawer");
+  d.classList.remove("open"); d.setAttribute("aria-hidden", "true"); d.setAttribute("inert", "");
+  document.getElementById("scrim").classList.remove("open");
+}
+document.getElementById("cartOpen").addEventListener("click", openCart);
+document.getElementById("cartClose").addEventListener("click", closeCart);
+document.getElementById("scrim").addEventListener("click", closeCart);
+document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeCart(); });
+
+/* ---------- Checkout へ遷移（実 checkoutUrl） ---------- */
+function goCheckout(){
+  if (!cart || !cartLines().length){
+    toast("カートに商品がありません。まず商品を追加してください"); openCart(); return;
+  }
+  if (!cart.checkoutUrl){ toast("checkoutUrl を取得できていません。再度お試しください"); return; }
+  closeCart();
+  document.getElementById("redirectUrl").textContent = cart.checkoutUrl;
+  document.getElementById("redirect").classList.add("show");
+  setTimeout(function(){ window.location.href = cart.checkoutUrl; }, 1100);
+}
+
+loadProducts();
+updateCartUI();
+</script>
+</body>
+</html>
